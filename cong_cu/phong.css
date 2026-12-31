@@ -1,0 +1,16 @@
+/* Riêng phòng chiếu của tiện ích. Phần còn lại lấy của chung.css */
+.nha { position: absolute; inset: 0; overflow: hidden }
+.kho-doc { position: absolute; inset: 0; z-index: -1; overflow: hidden; opacity: 0; pointer-events: none }
+.kho-doc iframe { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; border: 0 }
+.thoat-cho { position: absolute; left: var(--le); top: 24px }
+.sanh { position: absolute; inset: 0; isolation: isolate; overflow: hidden auto; background: var(--nen); scrollbar-width: thin; scrollbar-color: #2b313c transparent }
+.sanh .san-khau { height: min(78vh, 640px); opacity: .62; transition: opacity .6s var(--cong) }
+.sanh.dang-tim .san-khau { opacity: .18 }
+.ten-trang { position: relative; display: flex; align-items: center; gap: 18px; padding: clamp(10px, 9vh, 96px) var(--le) 6px }
+.ten-trang h1 { font-size: clamp(36px, 5vw, 72px); line-height: 1.05; font-weight: 800; letter-spacing: -.04em; overflow-wrap: anywhere }
+.ten-trang .logo { width: clamp(44px, 4.6vw, 64px); height: clamp(44px, 4.6vw, 64px); border-radius: 16px; font-size: 30px }
+.sanh.dang-tim .ten-trang { padding-top: 0 }
+.kho-luoi { position: relative; padding: 22px var(--le) 80px; min-height: 60vh }
+.kho-luoi .goi { padding: 26px 0 }
+.dau-luoi .dang::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 10px; border-radius: 50%; background: var(--den); animation: tho 1.4s ease-in-out infinite alternate }
+@keyframes tho { from { opacity: .25 } }

@@ -1,13 +1,41 @@
 {
   "manifest_version": 3,
   "name": "Rạp",
-  "version": "1.1",
-  "description": "Mở trang phim là chỉ còn phim: không quảng cáo, tự qua tập, nhớ chỗ coi dở.",
-  "minimum_chrome_version": "116",
-  "permissions": ["webNavigation", "scripting", "storage"],
-  "host_permissions": ["<all_urls>"],
-  "background": { "service_worker": "nen.js" },
-  "action": { "default_title": "Coi trang này trong Rạp" },
-  "icons": { "16": "16.png", "48": "48.png", "128": "128.png" },
-  "content_scripts": [{ "matches": ["https://tranvubber-dot.github.io/rp-tq33lrmx/*"], "js": ["cau.js"], "run_at": "document_start" }]
+  "version": "2.0",
+  "description": "Mở trang phim là chỉ còn phim: không quảng cáo, tự qua tập, nhớ chỗ xem dở.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAt6F1QpV/rnD1D3tk8FfQGc2jWXV0d8zpEKI0EWbJDRNekvux6F6RA9fAivYe6qCbEtOtNLK2j3Redzxd0t1gtPPpboR0waIi1YPcQvTbAns5roC5JKeS//9sRG8BKslhAD5KhlrI1PaTU4Oain2udoU+mh5T1xaFuPc9HUEhQXiEFPBjxBMR5Pq7wSaIaPDwFbBmgbHgIxRFHiM40y/JuMMMRUuruNBnke42lz3UsRADXWTCayd+xpi8DJK0q6MzGf2DYqANmZK9d3WQQnzm1ByPGTPyx5eCPT50E3PH8xRybIJL05c8EPfq4OyGmwnUd/fUy8TBOj/UMN3sxvrr3QIDAQAB",
+  "minimum_chrome_version": "120",
+  "permissions": [
+    "webNavigation",
+    "scripting",
+    "storage",
+    "unlimitedStorage",
+    "declarativeNetRequestWithHostAccess"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "nen.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Xem trang này trong Rạp"
+  },
+  "icons": {
+    "16": "16.png",
+    "48": "48.png",
+    "128": "128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://tranvubber-dot.github.io/rp-tq33lrmx/*"
+      ],
+      "js": [
+        "cau.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
 }

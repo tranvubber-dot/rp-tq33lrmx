@@ -1,302 +1,334 @@
 /* Rạp: phòng chiếu. Chạy trên chính trang phim, trong trình duyệt của người xem.
-   Trang phim nằm trong khung ở dưới và không nhận cú bấm nào: quảng cáo không hiện, không bật cửa sổ. */
-(async () => {
+   Trang phim nằm trong khung ở dưới và không nhận cú bấm nào: quảng cáo không hiện, không bật cửa sổ. Mặt mũi dùng chung với trang Rạp (chung.js, chung.css) */
+import { doc as docLink, linkTap } from '../link.js'
+import { denTuTen, SAN, bam } from '../mau.js'
+import { tao, nut, nutTron, hinh, the, nghieng, luoi, sanKhau, trangPhim, tamTap, mayChieu, manCho, bangChon, timTen, logo, conLai, soViet, gonDai, trongDai, themDai, deSo } from '../chung.js'
+import { gon, tenNgan, laNha, laDs, thanhPhim, tuTrang } from './chu.js'
+
+;(async () => {
   if (window.__rapPhong || window !== top || !/html/.test(document.contentType)) return
   window.__rapPhong = 1
-  /*LINK*/
-  const O = location.origin, kho = chrome.storage.local, gui = m => chrome.runtime.sendMessage(m).catch(() => { })
-  const lay = async u => {
-    const r = await fetch(u, { credentials: 'same-origin' })
-    if (r.headers.get('cf-mitigated')) throw Object.assign(new Error('xác minh'), { xacMinh: true })
-    return new DOMParser().parseFromString(await r.text(), 'text/html')
+  const O = location.origin, DAU = location.href.replace(/#.*$/, ''), vao = window.__rapVao || {}, kho = chrome.storage.local, gui = m => chrome.runtime.sendMessage(m).catch(() => { }), ngu = g => new Promise(r => setTimeout(r, g * 1000))
+  // trang đòi người xem tự xác minh thì để yên cho họ làm, qua rồi mới vào phòng chiếu. 'doi': vừa vào thử mà trang vẫn còn đòi, để yên hẳn tới lần mở sau
+  if (sessionStorage.rapTay) {
+    const nhac = () => { const e = tao('div'); e.style.cssText = 'position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:2147483647;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:14px 22px;border-radius:26px;background:#12151c;color:#fff;font:500 16px/1.4 -apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;pointer-events:none;box-shadow:0 0 0 1px rgb(255 255 255/.12),0 12px 40px rgb(0 0 0/.5)'; e.textContent = 'Trang này cần bạn tự xác minh một lần. Xong là Rạp mở tiếp.'; h0().append(e) }, h0 = () => document.body || document.documentElement
+    if (sessionStorage.rapTay === 'doi') { sessionStorage.rapTay = 1; return nhac() }
+    try { const r = await fetch(location.href, { credentials: 'same-origin' }); if (!r.ok || r.headers.get('cf-mitigated') || /just a moment|cf-chl-|cf-turnstile|challenge-form|verify you are human|checking your browser/i.test((await r.text()).slice(0, 9000))) return nhac(); sessionStorage.removeItem('rapTay'); sessionStorage.rapVaoLuc = Date.now() } catch { return nhac() }
   }
-  // trang đòi người xem tự xác minh thì để yên cho họ làm, qua rồi mới vào phòng chiếu
-  let dDau = null
-  if (sessionStorage.rapTay) { try { dDau = await lay(location.href); sessionStorage.removeItem('rapTay') } catch { return } }
 
   /* ---------- dọn trang, dựng phòng ---------- */
-  const tao = (t, l, ...c) => { const e = document.createElement(t); if (l) e.className = l; e.append(...c.filter(x => x != null && x !== false)); return e }
   // viết lại thành trang trắng: gỡ luôn mọi tai nghe chuột, phím mà trang vừa gắn. Đừng dùng window.stop(): trình duyệt sẽ không vẽ gì nữa (31/12)
   document.open(); document.write('<!doctype html><html lang="vi"><head></head><body></body></html>'); document.close()
-  for (let i = 0; i < 80 && !document.body; i++) await new Promise(r => setTimeout(r, 40))
+  for (let i = 0; i < 80 && !document.body; i++) await ngu(.04)
   const h = document.documentElement, dau = document.head, than = document.body, nha = tao('div'), mt = tao('meta'); dau.replaceChildren(); than.replaceChildren()
-  h.style.cssText = 'background:#07080b;overflow:hidden'; than.style.margin = 0; nha.style.cssText = 'position:fixed;inset:0;z-index:2147483647'; than.append(nha)
+  h.style.cssText = 'background:#07090c;overflow:hidden'; than.style.margin = 0; nha.style.cssText = 'position:fixed;inset:0;z-index:2147483647'; than.append(nha)
   mt.name = 'viewport'; mt.content = 'width=device-width,initial-scale=1,viewport-fit=cover'; dau.append(mt)
   const don = () => { for (const e of [...h.children]) if (e !== dau && e !== than) e.remove(); for (const e of [...than.children]) if (e !== nha) e.remove() }
   for (const e of [h, than]) new MutationObserver(don).observe(e, { childList: true })
-  for (const [ten, weight, stretch, b] of /*CHU*/[]) { try { document.fonts.add(new FontFace(ten, Uint8Array.from(atob(b), c => c.charCodeAt(0)), { weight, stretch })) } catch { } }
+  for (const [ten, weight, b] of /*PHONG_CHU*/[]) { try { document.fonts.add(new FontFace(ten, Uint8Array.from(atob(b), c => c.charCodeAt(0)), { weight })) } catch { } }
+  try { CSS.registerProperty({ name: '--den', syntax: '<color>', inherits: true, initialValue: SAN }) } catch { }
+  const S = nha.attachShadow({ mode: 'open' }), kieu = new CSSStyleSheet(); kieu.replaceSync(/*KIEU*/''); S.adoptedStyleSheets = [kieu]
 
-  const S = nha.attachShadow({ mode: 'open' }), kieu = new CSSStyleSheet()
-  kieu.replaceSync(`
-*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
-.nha{position:absolute;inset:0;background:#07080b;color:#fff;font:500 16px/1.45 Archivo,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
-button,input{font:inherit;color:inherit;background:none;border:0;padding:0}button{cursor:pointer;touch-action:manipulation}
-svg{display:block;flex:none;width:26px;height:26px;fill:currentColor}svg.net{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-:focus-visible{outline:2.5px solid #fff;outline-offset:3px}
-.chieu,.sanh,.khung,.lop{position:absolute;inset:0}
-.khung{background:#000;isolation:isolate}.khung iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}.khung iframe.an{opacity:0;z-index:-1}
-.nghi{cursor:none}.dau,.duoi{position:absolute;left:0;right:0;transition:opacity .28s}.nghi .dau,.nghi .duoi{opacity:0;pointer-events:none}
-.dau{top:0;display:flex;align-items:center;gap:12px;padding:16px 20px 64px;background:linear-gradient(rgb(0 0 0/.78),transparent);pointer-events:none}.dau>*{pointer-events:auto}
-.duoi{bottom:0;padding:76px 20px 14px;background:linear-gradient(transparent,rgb(0 0 0/.86));pointer-events:none}.duoi>*{pointer-events:auto}
-.tron{display:grid;place-items:center;width:46px;height:46px;border-radius:50%}@media(hover:hover){.tron:hover{background:rgb(255 255 255/.14)}}.tron:disabled{opacity:.3;cursor:default;background:none}
-.ten{min-width:0}.ten b{display:block;font:800 21px/1.25 "Archivo Hep",Archivo,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ten span{color:#c3cad4;font-size:15px}
-.hang{display:flex;align-items:center;gap:4px}.gian{flex:1}.gio{padding:0 10px;font-variant-numeric:tabular-nums;white-space:nowrap;color:#dfe4ea;font-size:15px}
-.muoi{position:relative}.muoi span{position:absolute;inset:0;display:grid;place-items:center;font:800 10px/1 Archivo,system-ui;padding-top:3px}.toi svg{transform:scaleX(-1)}
-input[type=range]{appearance:none;-webkit-appearance:none;display:block;width:100%;height:24px;cursor:pointer;--p:0%}
-input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(90deg,#3de887 var(--p),rgb(255 255 255/.28) var(--p))}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-5px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgb(0 0 0/.5)}
-.to{width:92px!important}.to::-webkit-slider-runnable-track{background:linear-gradient(90deg,#fff var(--p),rgb(255 255 255/.28) var(--p))!important}
-.vien{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 17px;border-radius:22px;background:rgb(255 255 255/.13);font-weight:700;white-space:nowrap}@media(hover:hover){.vien:hover{background:rgb(255 255 255/.22)}}
-.vien.chinh{background:#3de887;color:#051f12}
-.nut-to{position:absolute;left:50%;top:50%;width:92px;height:92px;margin:-46px;border-radius:50%;display:grid;place-items:center;background:rgb(10 12 16/.62);box-shadow:inset 0 0 0 1.5px rgb(255 255 255/.32);pointer-events:none}.nut-to svg{width:44px;height:44px;margin-left:4px}
-.cho{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:20px;padding:24px;background:#07080b;text-align:center;overflow:hidden}
-.cho .nen-bia{position:absolute;inset:-60px;background:center/cover;filter:blur(46px) brightness(.34) saturate(1.2)}.cho>*{position:relative}
-.cho img{width:min(190px,34vh);aspect-ratio:2/3;object-fit:cover;border-radius:16px;box-shadow:0 22px 60px rgb(0 0 0/.6)}
-.cho strong{font:800 clamp(24px,3.4vw,38px)/1.2 "Archivo Hep",Archivo,system-ui,sans-serif;max-width:20ch;text-wrap:balance}.cho p{color:#d4dae2;max-width:46ch}
-.cho .hang{gap:10px;flex-wrap:wrap;justify-content:center}.cho i{width:180px;height:3px;border-radius:2px;overflow:hidden;background:rgb(255 255 255/.18)}.cho i::before{content:"";display:block;width:40%;height:100%;border-radius:2px;background:#3de887;animation:chay 1.25s cubic-bezier(.45,0,.55,1) infinite alternate}.cho:not(.doi) i{display:none}
-@keyframes chay{from{transform:translateX(-10%)}to{transform:translateX(160%)}}
-.tap{position:absolute;right:16px;bottom:104px;width:min(460px,calc(100% - 32px));max-height:min(64vh,540px);display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:22px;background:rgb(15 18 24/.96);box-shadow:0 24px 70px rgb(0 0 0/.6),inset 0 0 0 1px rgb(255 255 255/.09)}
-.tap header{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px}.tap h2{font:800 20px/1.2 "Archivo Hep",Archivo,system-ui,sans-serif}
-.doi-ban{display:flex;padding:3px;border-radius:20px;background:rgb(255 255 255/.1)}.doi-ban button{min-height:34px;padding:0 14px;border-radius:17px;font-size:14px;font-weight:700;color:#c3cad4}.doi-ban button[aria-pressed=true]{background:#fff;color:#0a0c10}
-.ghe-ngoi{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px;overflow:auto;padding:2px 2px 6px;scrollbar-width:thin;scrollbar-color:#3a4250 transparent}
-.ghe{height:45px;border-radius:13px 13px 8px 8px;background:linear-gradient(#273042,#10151d 84%);color:#e3e8ef;font:900 17px/1 "Archivo Hep",Archivo,system-ui,sans-serif}.ghe.xong{background:linear-gradient(#141920,#0b0e13 84%);color:#7b8595}.ghe.nay{background:linear-gradient(#5cf5a0,#2ecb72);color:#051f12}@media(hover:hover){.ghe:not(.nay):hover{background:linear-gradient(#36425a,#18202b 84%);color:#fff}}
-.sanh{overflow:auto;padding:0 clamp(16px,4vw,60px) 70px;scrollbar-width:thin;scrollbar-color:#3a4250 transparent}
-.tren{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:16px 0 18px;background:linear-gradient(#07080b 78%,transparent)}.tren b{font:800 21px/1.2 "Archivo Hep",Archivo,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
-.o-tim{display:flex;align-items:center;gap:9px;width:min(380px,56%);height:46px;padding:0 16px;border-radius:23px;background:#15181e;box-shadow:inset 0 0 0 1px rgb(255 255 255/.1);color:#9aa3b0}.o-tim svg{width:20px;height:20px}.o-tim input{flex:1;min-width:0;height:100%;outline:0;color:#fff;font-size:16px}.o-tim:focus-within{box-shadow:inset 0 0 0 2px #fff}
-.sanh h2{margin:20px 0 14px;font:800 20px/1.2 "Archivo Hep",Archivo,system-ui,sans-serif}
-.luoi{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,29vw),1fr));gap:22px 16px}
-.the{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;align-self:start;text-align:left;content-visibility:auto;contain-intrinsic-size:auto 300px}.the .anh{position:relative;display:block;aspect-ratio:2/3;border-radius:14px;overflow:hidden;background:#15181e}.the img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .35s cubic-bezier(.2,.72,.25,1)}@media(hover:hover){.the:hover img{transform:scale(1.045)}}
-.the .chu{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:9px;font-size:15px;line-height:1.35;font-weight:600}.the .phu{display:block;color:#9aa3b0;font-size:14px;margin-top:2px}
-.the .da{position:absolute;left:0;bottom:0;height:4px;background:#3de887}
-.trong{padding:40px 0;color:#9aa3b0}
-@media(max-width:700px){.to-hop,.muoi{display:none}.gio{padding:0 4px;font-size:14px}.dau,.duoi{padding-left:12px;padding-right:12px}.vien{padding:0 13px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:4s!important}}`)
-  S.adoptedStyleSheets = [kieu]
+  const goc = tao('div', 'rap nha'), khoDoc = tao('div', 'kho-doc'), cho = manCho(), loiNhan = tao('div', 'bao'), thoatCho = nutTron('dong', 'Thôi', () => huy(), 'be'); thoatCho.classList.add('thoat-cho'); cho.e.append(thoatCho); loiNhan.popover = 'manual'; loiNhan.setAttribute('role', 'status')
+  goc.append(khoDoc, cho.e, loiNhan); S.append(goc); if (vao.ten) { goc.style.setProperty('--den', vao.mau || denTuTen(vao.ten)); cho.hien(vao, vao.tap ? 'Đang mở tập ' + vao.tap : vao.tim ? 'Đang tìm trong trang' : vao.trang ? 'Đang vào trang' : 'Đang tìm các tập') } else cho.hien({ ten: '', bia: '' }, 'Đang vào ' + location.hostname.replace(/^(www|m)\./, ''))
+  let henBao = 0; const bao = chu => { loiNhan.textContent = chu; if (loiNhan.matches(':popover-open')) loiNhan.hidePopover(); loiNhan.showPopover(); clearTimeout(henBao); henBao = setTimeout(() => loiNhan.matches(':popover-open') && loiNhan.hidePopover(), 3800) }
+  // trang không có khoá (http) thì trình duyệt giấu navigator.clipboard, phải chép kiểu cũ
+  const chep = async s => { try { await navigator.clipboard.writeText(s) } catch { const o = tao('textarea'); o.value = s; o.style.cssText = 'position:fixed;top:0;opacity:0'; goc.append(o); o.select(); const ok = document.execCommand('copy'); o.remove(); if (!ok) return bao('Trang này không cho chép') } bao('Đã chép link') }
+  const nutChu = (chu, lam, chinh) => nut(chinh ? 'chinh' : 'phu-nut kinh', '', lam, chu)
+  let lanDen = 0; async function datDen(o) { const l = ++lanDen, m = o?.mau || (o?.bia ? await gui({ mau: o.bia }) || SAN : o?.ten ? denTuTen(o.ten) : SAN); if (o && o.bia && m !== SAN) o.mau = m; if (l === lanDen) goc.style.setProperty('--den', m); return m }
 
-  const DAY = { phat: 'M8 5.2v13.6L19 12z', dung: 'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z', ke: 'M6 5.5v13l9.5-6.5zM16.5 5.5H19v13h-2.5z' }
-  const NET = { lui: 'M15.5 5l-7 7 7 7', muoi: 'M11.8 5.6a7.6 7.6 0 1 1-6.9 4.4M11.8 5.6L8.6 2.6M11.8 5.6L8.6 8.8', to: 'M4 9.2v5.6h3.6L12.4 19V5L7.6 9.2zM16 8.6a4.8 4.8 0 0 1 0 6.8', im: 'M4 9.2v5.6h3.6L12.4 19V5L7.6 9.2zM16.4 9.6l4.8 4.8M21.2 9.6l-4.8 4.8', rong: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', ghe: 'M7 12V6.5A2.5 2.5 0 0 1 9.500 4h5A2.5 2.5 0 0 1 17 6.500V12M4 11.500h3V15h10v-3.500h3V19H4z', tim: 'M10.500 4a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13zM15.300 15.300L20 20' }
-  const hinh = k => { const N = 'http://www.w3.org/2000/svg', s = document.createElementNS(N, 'svg'), p = document.createElementNS(N, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); if (NET[k]) s.setAttribute('class', 'net'); p.setAttribute('d', DAY[k] || NET[k]); s.append(p); return s }
-  const nut = (lop, nhan, lam, ...con) => { const b = tao('button', lop, ...con); b.type = 'button'; if (nhan) { b.setAttribute('aria-label', nhan); b.title = nhan } b.onclick = lam; return b }
-  const thanh = (lop, nhan) => { const r = tao('input', lop); r.type = 'range'; r.min = 0; r.step = 'any'; r.setAttribute('aria-label', nhan); return r }
-  const gio = s => { s = Math.max(0, Math.floor(s || 0)); const g = Math.floor(s / 3600), p = Math.floor(s / 60) % 60; return (g ? g + ':' + String(p).padStart(2, '0') : p) + ':' + String(s % 60).padStart(2, '0') }
-  const loaiBan = s => { s = (s || '').normalize('NFC'); const t = /thuyết\s?minh|lồng\s?tiếng/i.test(s), v = /vi[eệ]t\s?sub|phụ\s?đề/i.test(s); return t === v ? '' : t ? 'tm' : 'vs' }, TEN_BAN = { tm: 'Thuyết minh', vs: 'Vietsub' }
-
-  /* ---------- đọc trang ---------- */
-  const nguyen = (a, u) => { try { const x = new URL(a.getAttribute('href'), u); return x.origin === O && /^http/.test(x.protocol) ? x : null } catch { return null } }
-  const cuoiLink = u => (giai(new URL(u).pathname).split('/').filter(Boolean).pop() || '').replace(/\.\w{3,5}$/, '')
-  const gonLink = u => u.replace(/[#?].*$/, '').replace(/\/$/, '')
-  const anhCua = (e, u) => {
-    const i = e.querySelector('img'); let s = i && (i.dataset.src || i.dataset.lazySrc || i.dataset.original || (i.getAttribute('data-srcset') || i.getAttribute('srcset') || '').trim().split(/[\s,]/)[0] || i.getAttribute('src'))
-    if (!s || /^data:/.test(s)) s = (/url\(["']?([^"')]+)/.exec([e, ...e.querySelectorAll('[style*="url"]')].map(x => x.getAttribute('style') || '').join(' ')) || [])[1]
-    try { return s && !/^data:/.test(s) ? new URL(s, u).href : '' } catch { return '' }
+  /* ---------- các tầng: sảnh phim, trang của một phim, máy chiếu. Nút lùi của trình duyệt đóng đúng tầng trên cùng ---------- */
+  const tang = []; let boLui = 0
+  const datLink = (u, them) => { try { history[them ? 'pushState' : 'replaceState']({ rap: tang.length }, '', u && u.startsWith(O + '/') ? u : O + '/') } catch { } }
+  function hienTang() { const t = tang.at(-1); sanh.inert = t !== 'sanh'; sanh.hidden = !tang.includes('sanh'); tp.e.hidden = !tang.includes('phim'); tp.e.inert = t !== 'phim'; may.e.hidden = t !== 'may' }
+  function moTang(t, u) { const co = tang.includes(t); if (co) while (tang.at(-1) !== t) { roiTang(tang.pop()) } else tang.push(t); datLink(u, !co && tang.length > 1); hienTang() }
+  function roiTang(t) { if (t === 'may') tatMay(); if (t === 'phim') trangDang = null }
+  function dongTang(tuLui) {
+    huyDoc(); if (tang.length < 2) return veRap(); roiTang(tang.pop()); hienTang(); if (!tuLui) { boLui = Date.now(); history.back() }
+    if (tang.at(-1) === 'phim') tp.tieu(); xep.then(() => { if (tang.at(-1) === 'phim') vePhim(); else veSanh() })          // chỗ vừa xem ghi xong rồi mới vẽ lại
   }
-  const tenTrang = d => tenTuChu(d.querySelector('meta[property="og:title"]')?.content) || tenTuChu(d.title) || (d.querySelector('h1')?.textContent || '').trim().slice(0, 90)
-  const biaTrang = (d, u) => { try { return new URL(d.querySelector('meta[property="og:image"]')?.content || '', u).href.replace(gonLink(u), '') ? new URL(d.querySelector('meta[property="og:image"]').content, u).href : '' } catch { return '' } }
+  addEventListener('popstate', () => { if (Date.now() - boLui < 600) { boLui = 0; return } if (tang.length > 1) dongTang(true) })
+  const veRap = () => { tatMay(); xep.then(() => gui({ ve: 1 })) }
+  /** đang mở dở mà đổi ý: về lại chỗ vừa đứng */
+  function huy() { huyDoc(); cho.an_(); if (tang.at(-1) === 'may') dongTang(); else if (!tang.length) veRap() }
 
-  /** gom link tập của đúng một phim, giữ nguyên link trang đã ghi để bấm ghế nào ra đúng tập đó */
-  function phimTu(d, u) {
-    const o = doc(u), nhom = new Map(), cuoi = cuoiLink(u)
-    for (const a of d.querySelectorAll('a[href]')) {
-      const x = nguyen(a, u), p = x && doc(x.href); if (!p || p.loai !== 'trang' || p.truoc == null) continue
-      if (!nhom.has(p.truoc)) nhom.set(p.truoc, { truoc: p.truoc, ban: new Map(), so: new Set() })
-      const g = nhom.get(p.truoc); if (!g.ban.has(p.sau)) g.ban.set(p.sau, { sau: p.sau, loai: '', tap: new Map() })
-      g.ban.get(p.sau).tap.set(p.tap, x.href); g.so.add(p.tap)
+  /* ---------- đọc trang trong khung kín ---------- */
+  const HOP = 'allow-scripts allow-same-origin allow-forms allow-presentation', khungDoc = new Set(); let soXin = 0, luot = 0
+  /** nói chuyện với doc.js nằm trong một khung. Trang tự nhảy qua trang khác giữa chừng thì hỏi lại từ đầu */
+  function noiDoc(f, cua) {
+    const viec = new Map(), hong = chu => { for (const v of viec.values()) v.hong(Object.assign(new Error(chu), { ma: chu })) }
+    const k = {
+      f, chao: 0, xin: (v, o = {}, giay = 60) => new Promise((ok, no) => { const id = ++soXin, xong = lam => x => { clearTimeout(hen); viec.delete(id); lam(x) }, g = { __rapXin: { ...o, v, id } }, hen = setTimeout(() => viec.get(id)?.hong(Object.assign(new Error('lau'), { ma: 'lau' })), giay * 1000); viec.set(id, { g, ok: xong(ok), hong: xong(no) }); if (k.chao) f.contentWindow?.postMessage(g, '*') }),
+      nghe(m) { if (m.__rapChao) { k.chao++; k.ma = m.__rapChao.ma; for (const v of viec.values()) f.contentWindow?.postMessage(v.g, '*') } const t = m.__rapTra, v = t && viec.get(t.id); if (v) t.loi ? v.hong(new Error(t.loi)) : v.ok(t.x) }, bo() { khungDoc.delete(k); if (cua) f.remove(); hong('bo') }
     }
-    const nhieu = [...nhom.values()].sort((a, b) => b.so.size - a.so.size)
-    const cua = g => { const s = g.truoc.split('/'); return (s.pop().replace(/[-_. ]*(tap|tập|ep|episode)[-_. ]*$/i, '') || s.pop() || '').includes(cuoi) }
-    let g = o.truoc != null ? nhom.get(o.truoc) : cuoi ? nhieu.find(cua) || (nhieu[0]?.so.size > 2 ? nhieu[0] : null) : null
-    if (o.truoc != null && !g) { const so = Array.from({ length: o.tap + 1 }, (_, i) => i + 1); g = { ban: new Map([[o.sau, { sau: o.sau, loai: '', tap: new Map(so.map(n => [n, linkTap(o, n)])) }]]), so: new Set(so) } }
-    return g ? { ten: tenTrang(d) || o.ten, bia: biaTrang(d, u), sau: o.sau, ban: [...g.ban.values()], so: [...g.so].sort((a, b) => a - b) } : null
+    f.addEventListener('load', () => setTimeout(() => { if (!k.chao) hong('khung') }, 2600)); khungDoc.add(k); return k
   }
-  /** hai danh sách tập song song: hỏi tên trang của một tập mỗi bên là biết bên nào thuyết minh */
-  async function nhanBan(p, d, u) {
-    if (p.ban.length < 2) return p
-    await Promise.all(p.ban.slice(0, 3).map(async b => { const l = b.tap.values().next().value; try { b.loai = loaiBan((b.sau === p.sau && d ? d : await lay(l)).title) } catch { } }))
-    const co = p.ban.filter(b => b.loai), chua = p.ban.filter(b => !b.loai); if (co.length === 1 && chua.length === 1) chua[0].loai = co[0].loai === 'tm' ? 'vs' : 'tm'
-    return p
+  function moDoc(u) { const f = tao('iframe'); f.setAttribute('sandbox', HOP); f.allow = "autoplay 'none'"; f.tabIndex = -1; f.src = u; khoDoc.append(f); return noiDoc(f, true) }
+  const nhin = (d, x) => { if (x?.xm) throw Object.assign(new Error('xác minh'), { ma: 'xm' }); if (!x || x.lau) throw Object.assign(new Error('lâu'), { ma: 'lau' }); if (d.ma === 404 || d.ma === 410) throw Object.assign(new Error('mất'), { ma: 'mat' }); return x }
+  async function docMot(u, k, tr) { const d = moDoc(u); try { return nhin(d, await d.xin('doc', { k, tr }, 50)) } finally { d.bo() } }
+  let docDang = null; const huyDoc = () => { luot++; docDang?.bo(); docDang = null }
+  /** không vào được trang: nói đúng lý do, đưa đúng nút */
+  function loiMo(e, lai) {
+    if (e.ma === 'bo') return; if (e.ma === 'xm') { sessionStorage.rapTay = Date.now() - (+sessionStorage.rapVaoLuc || 0) < 30000 ? 'doi' : 1; location.reload(); return }
+    const chu = e.ma === 'trong' ? 'Trang này em không thấy phim nào.' : e.ma === 'khung' ? 'Trang này không cho mở trong Rạp.' : e.ma === 'mat' ? 'Trang này không còn phim đó nữa.' : navigator.onLine ? 'Trang này mở lâu quá.' : 'Máy đang mất mạng.'
+    cho.hien(cho.o, chu, [nutChu('Thử lại', lai, true), nutChu('Mở trang gốc', () => gui({ tay: 1 }))])
   }
-  const nutXem = (d, u) => { const c = cuoiLink(u); for (const a of d.querySelectorAll('a[href]')) { const x = nguyen(a, u); if (x && x.pathname !== '/' && gonLink(x.href) !== gonLink(u) && (c && x.pathname.includes(c) && /(xem|watch|play)/i.test(x.pathname) || /^\W*(xem phim|xem ngay|play|watch now)\W*$/i.test(a.textContent))) return x.href } }
-  function theTu(d, u) {
-    const ra = new Map(), day = gonLink(u)
-    for (const a of d.querySelectorAll('a[href]')) {
-      const x = nguyen(a, u); if (!x) continue; const k = gonLink(x.href); if (x.pathname === '/' || k === day || /\/(page|tag|category|the-loai|quoc-gia|author|account|login|dang-nhap)(\/|$)/i.test(x.pathname)) continue
-      if (!ra.has(k)) ra.set(k, { link: x.href }); const o = ra.get(k), t = (a.title || a.querySelector('img')?.alt || a.textContent || '').replace(/\s+/g, ' ').trim()
-      if (!o.bia) o.bia = anhCua(a, u); if (!o.ten && t.length > 1 && t.length < 140) o.ten = tenTuChu(t) || t
-    }
-    return [...ra.values()].filter(o => o.bia && o.ten)
+  const hienCho = (o, chu, nuts) => { cho.o = o; cho.hien(o, chu, nuts); datDen(o) }
+
+  /* ---------- phim đã đọc thì giữ trong máy, lần sau mở là có ghế liền ---------- */
+  const doc1 = m => ({ ...m, tap: new Map(m.tap), tm: new Map(m.tm) })
+  async function layNho(g) { const k = 'p:' + gon(g), m = (await kho.get(k))[k]; return m ? doc1(m) : null }
+  async function luuNho(p) {
+    if (!p.goc) return; const k = 'p:' + gon(p.goc), { dsNho = {} } = await kho.get('dsNho'); dsNho[k] = Date.now(); const cu = Object.keys(dsNho); if (cu.length > 160) { const bo = cu.sort((a, b) => dsNho[a] - dsNho[b]).slice(0, 40); for (const x of bo) delete dsNho[x]; await kho.remove(bo) }
+    await kho.set({ dsNho, [k]: { goc: p.goc, ten: p.ten, bia: p.bia, loi: p.loi, xem: p.xem || '', tap: [...p.tap], tm: [...p.tm], vip: p.vip, luc: p.luc } })
+  }
+  /** từ những gì đọc được thành một phim. san: tên với bìa đã biết từ trước */
+  function thanhMot(r, san, link) {
+    const p = { goc: san.goc || '', ten: san.ten || r.ten || '', bia: san.bia || r.bia || '', mau: san.mau, loi: r.loi || '', xem: r.xem || '', tap: r.tap || new Map(), tm: r.tm || new Map(), vip: r.vip || [], luc: r.luc || Date.now() }
+    if (/^http:/.test(p.bia) && location.protocol === 'https:') p.bia = 'https' + p.bia.slice(4); p.goc ||= p.tap.size ? p.tap.get(Math.min(...p.tap.keys())) : link; dungPhim(p); return p
+  }
+  function dungPhim(p) { p.so = [...p.tap.keys()].sort((a, b) => a - b); p.co = new Set(p.so); const l = p.so.length ? p.tap.get(p.so[0]) : p.xem || p.goc; p.khoa = docLink(l).khoa; if (!xem[p.khoa]) { const k = Object.keys(xem).find(k => xem[k].goc && gon(xem[k].goc) === gon(p.goc)); if (k) p.khoa = k } p.haiList = p.so.some(n => p.tm.get(n) !== p.tap.get(n)) && p.tm.size > 0; const m = xem[p.khoa]; if (m?.tenTay) p.ten = m.ten; if (m?.haiBan && !p.haiList) p.haiTrang = 1; return p }
+  const haiBan = p => p.haiList || !!p.haiTrang
+  const linkCua = (p, n) => { const t = p.tm.get(n), v = p.tap.get(n); return t && (banNay === 'tm' || !v || t === v) ? t : v }
+  const banCua = c => c.ban || (phim.tm.get(c.n) === c.link ? 'tm' : phim.haiList ? 'vs' : banNay)
+
+  /* ---------- chỗ xem dở ---------- */
+  const cu = await kho.get(['xem', 'to', 'trang', 'ban', 'xepTen']); let xem = cu.xem || {}, trang = cu.trang || {}, banNay = cu.ban || window.__rapBan || 'tm', xep = Promise.resolve()
+  kho.onChanged.addListener(c => { if (c.xem) xem = c.xem.newValue || {}; if (c.trang) { trang = c.trang.newValue || {}; veTenTrang() } })
+  const suaXem = (p, lam) => xep = xep.then(async () => { const { xem: x = {} } = await kho.get('xem'), m = x[p.khoa] ||= { vt: {}, luc: 0 }; m.vt ||= {}; if (lam(m) === false) return; Object.assign(m, { ten: m.tenTay ? m.ten : p.ten, bia: p.bia || m.bia || '', goc: p.goc, mau: p.mau || m.mau, loi: p.loi || m.loi }); if (p.so.length) m.co = gonDai(p.so); m.haiBan = haiBan(p); m.link ||= linkCua(p, p.so[0]) || p.xem || p.goc; xem = x; await kho.set({ xem: x }) }).catch(() => { })
+  const daCua = m => m?.da ?? (m?.xa ? '1-' + m.xa : '')
+  const nhinTap = p => { const m = xem[p.khoa], da = daCua(m); return n => { const v = m?.vt?.[n]; return { t: v?.[0] || 0, d: v?.[1] || 0, xong: trongDai(da, n) } } }
+  const choDo = (p, n) => { const v = xem[p.khoa]?.vt?.[n]; return v && v[0] > 20 && v[0] < v[1] - 20 ? v : null }
+  /** tập nên mở: đang dở thì tập đó, xem xong rồi thì tập kế */
+  const tapNen = p => { const m = xem[p.khoa]; if (!p.so.length) return 0; if (!m?.tap || !p.co.has(m.tap)) return p.so[0]; return choDo(p, m.tap) || !trongDai(daCua(m), m.tap) ? m.tap : p.so.find(n => n > m.tap) || m.tap }
+  const TEN_BAN = { tm: 'Thuyết minh', vs: 'Vietsub' }
+  const phanBan = p => ({ ban: haiBan(p) ? [['tm', 'Thuyết minh'], ['vs', 'Vietsub']] : null, khac: n => !p.haiList ? '' : banNay === 'tm' && !p.tm.has(n) ? 'chỉ có vietsub' : banNay === 'vs' && p.tm.get(n) === p.tap.get(n) ? 'chỉ có thuyết minh' : '', vip: n => p.vip.includes(n) })
+  function thichPhim(p) { const co = !xem[p.khoa]?.thich; suaXem(p, m => { m.thich = co; m.ltich = Date.now() }).then(() => { vePhim(); if (nay) veTen() }) }
+
+  /* ---------- trang của một phim ---------- */
+  let trangDang = null          // phim đang bày trên trang phim
+  const tp = trangPhim({ dong: () => dongTang(), xem: n => vaoXem(trangDang, n), ban: k => { doiBan(k); vePhim() }, thich: () => thichPhim(trangDang), them: b => bangChon(b, [['lai', 'Đọc lại các tập', () => docLai(trangDang, true)], ['gui', 'Chép link phim', () => chep(trangDang.goc)], ['mat', 'Mở trang gốc', () => gui({ tay: 1 })]]) })
+  function vePhim(moi) {
+    const p = trangDang; if (!p) return; const n = tapNen(p), v = choDo(p, n), m = xem[p.khoa], tong = m?.tong
+    tp.dat({ ten: p.ten, bia: p.bia, phu: soViet(p.so.length) + ' tập', loi: p.loi, so: p.so, nay: n, xem: nhinTap(p), ...phanBan(p), banNay, moi: n => !!tong && n > tong, thich: !!m?.thich, chinh: (v ? 'Xem tiếp tập ' : 'Xem tập ') + n, chinhPhu: v ? conLai(v[1] - v[0]) : '', phan: v ? v[0] / v[1] : 0 }, moi)
+  }
+  function moPhim(p) { trangDang = p; moTang('phim', p.goc); document.title = p.ten; vePhim(true); cho.an_(); datDen(p); tp.tieu(); if (Date.now() - p.luc > 36e5) docLai(p); const c = p.so.at(-1); if (xem[p.khoa] && xem[p.khoa].tong !== c) setTimeout(() => suaXem(p, m => { m.tong = c }), 4000) }
+  /** trang phim có thêm tập mới thì ghế mới hiện ra ngay */
+  async function docLai(p, bam) { try { const r = await docPhim(p.goc, p); if (!r.so.length) return; const them = r.so.at(-1) > p.so.at(-1); gopTap(p, r); luuNho(p); if (trangDang === p) vePhim(); if (bam || them) bao(them ? 'Có tập mới: tập ' + p.so.at(-1) : 'Chưa có tập mới') } catch (e) { if (bam) bao('Chưa đọc lại được trang này') } }
+  function gopTap(p, r) { if (r.so.length >= p.so.length) { p.tap = r.tap; p.tm = r.tm } else { for (const [n, u] of r.tap) p.tap.set(n, u); for (const [n, u] of r.tm) p.tm.set(n, u) } p.vip = r.vip; p.loi ||= r.loi; p.bia ||= r.bia; p.luc = Date.now(); const k = p.khoa; dungPhim(p); p.khoa = k }
+  /** đọc trang của một phim. Từng tập nằm bên trong nút "Xem phim" thì vào trong đó mà đọc */
+  async function docPhim(u, san, x) {
+    x ||= await docMot(u, 'phim'); const r = tuTrang(x); r.xem = u
+    if (!r.tap.size && !x.choi && x.nut && x.nut.startsWith(O)) { const q = tuTrang(await docMot(x.nut, 'phim')); r.tap = q.tap; r.tm = q.tm; r.vip = q.vip; r.xem = x.nut } if (r.tap.size) r.xem = ''
+    nhoTrang(x); return thanhMot(r, { ...san, goc: san?.goc || u }, u)
   }
 
-  /* ---------- phòng chiếu ---------- */
-  let phim = null, nay = null, ke = null, banNay = window.__rapBan || 'tm', to = 1, xem = {}, luot = 0, henLau = 0, henNghi = 0, lucGhi = 0, dangKeo = false
-  const lenh = (m, c = nay) => c?.f.contentWindow?.postMessage({ __rapLenh: m }, '*')
-  const khungHop = tao('div', 'khung'), lop = tao('div', 'lop'), tenPhim = tao('b'), tenTap = tao('span'), thoiGian = tao('span', 'gio'), keo = thanh('keo', 'Tua phim'), keoTo = thanh('to', 'Âm lượng')
-  const nenBia = tao('div', 'nen-bia'), biaCho = tao('img'), tenCho = tao('strong'), chuCho = tao('p'), nutCho = tao('div', 'hang'), cho = tao('div', 'cho', nenBia, biaCho, tenCho, chuCho, tao('i'), nutCho)
-  biaCho.alt = ''; biaCho.onerror = () => { biaCho.hidden = true }
-  const nutPhat = nut('tron', 'Phát', () => phatDung(), hinh('phat')), nutKe = nut('tron', 'Tập kế', () => sang(1), hinh('ke')), nutTo = tao('div', 'nut-to', hinh('phat')), nutIm = nut('tron', 'Tắt tiếng', () => datTo(to ? 0 : 1), hinh('to'))
-  const ghe = tao('div', 'ghe-ngoi'), doiBan = tao('div', 'doi-ban'), tap = tao('div', 'tap', tao('header', '', tao('h2', '', 'Các tập'), doiBan), ghe), nutTap = nut('vien', '', () => { tap.hidden = !tap.hidden; if (!tap.hidden) veTap(true) }, hinh('ghe'), 'Các tập')
-  const chieuHop = tao('div', 'chieu', khungHop, lop, nutTo, cho,
-    tao('div', 'dau', nut('tron', 'Phim khác của trang này', () => moSanh(), hinh('lui')), tao('div', 'ten', tenPhim, tenTap)),
-    tao('div', 'duoi', keo, tao('div', 'hang', nutPhat, nut('tron muoi', 'Lùi 10 giây', () => tua(-10), hinh('muoi'), tao('span', '', '10')), nut('tron muoi toi', 'Tới 10 giây', () => tua(10), hinh('muoi'), tao('span', '', '10')), nutKe, thoiGian, tao('span', 'gian'), nutIm, tao('span', 'to-hop', keoTo), nutTap, nut('tron', 'Toàn màn hình', () => toanMan(), hinh('rong')))), tap)
-  keoTo.max = 1; tap.hidden = true
-
-  function hienCho(chu, nutDs = []) {
-    const b = phim?.bia || ''; if (biaCho.dataset.u !== b) { biaCho.dataset.u = b; biaCho.hidden = !b; if (b) biaCho.src = b; nenBia.style.backgroundImage = b ? `url("${b.replace(/["\\\n]/g, '')}")` : '' }
-    tenCho.textContent = phim?.ten || ''; chuCho.textContent = chu; nutCho.replaceChildren(...nutDs); cho.classList.toggle('doi', !nutDs.length); cho.hidden = false; nutTo.hidden = true; thuc()
-  }
-  const nutChu = (chu, lam, chinh) => nut('vien' + (chinh ? ' chinh' : ''), '', lam, chu)
-  const nutGoc = () => nutChu('Mở trang gốc', () => gui({ tay: 1 }))
-  const linkCua = n => (phim.ban.find(b => b.loai === banNay && b.tap.has(n)) || phim.ban.find(b => b.sau === phim.sau && b.tap.has(n)) || phim.ban.find(b => b.tap.has(n)))?.tap.get(n)
-  const banCua = c => phim.ban.find(b => b.loai && b.tap.get(c.n) === c.link)?.loai || c.ban || ''
-  const ganTap = (n, d) => { const i = phim?.so.indexOf(n) ?? -1; return i < 0 ? 0 : phim.so[i + d] || 0 }
-  const choCu = n => { const p = xem[phim.khoa]?.vt?.[n]; return p && p[0] > 5 && p[0] < p[1] - 30 ? p[0] : 0 }
-  function taoKhung(link, n, an) {
-    const f = tao('iframe', an ? 'an' : ''); f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-presentation'); f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; f.tabIndex = -1; f.src = link; khungHop.append(f)
-    return { f, link, n, luc: Date.now(), t: 0, d: 0, dung: true }
-  }
-  const boKhung = c => c?.f.remove()          // gỡ hẳn ra, không để phim cũ chạy ngầm
+  /* ---------- máy chiếu ---------- */
+  let phim = null, nay = null, ke = null, to = cu.to ?? 1, henLau = 0, lucGhi = 0
+  const lenh = (m, c = nay) => c?.f.contentWindow?.postMessage({ __rapLenh: m }, '*'), ganTap = (n, d) => { const i = phim?.so.indexOf(n) ?? -1; return i < 0 ? 0 : phim.so[i + d] || 0 }
+  const nhin1 = () => { if (nay) may.nhip(nay.t, nay.d, nay.dung) }
+  const may = mayChieu({
+    phatDung() { if (!nay) return; if (nay.xin) { nay.lanXin = (nay.lanXin || 0) + 1; nay.xin = 0; if (nay.lanXin > 1) { cho.an_(); may.e.classList.add('nhuong'); bao('Bấm thẳng vào hình để phát') } else { hienCho(phim, 'Đang mở'); canhLau() } } lenh({ k: nay.dung ? 'phat' : 'dung' }) },
+    tua(s) { if (nay?.d) { nay.t = Math.max(0, Math.min(nay.d - 1, nay.t + s)); nay.vuaTua = Date.now(); lucGhi = 0; lenh({ k: 'tua', t: nay.t }); nhin1(); may.thuc() } }, toi(t) { if (nay) { nay.t = t; nay.vuaTua = Date.now(); lucGhi = 0; lenh({ k: 'tua', t }) } },
+    to(v) { to = v; lenh({ k: 'to', to }); kho.set({ to }) }, dong: () => dongTang(), ke: () => sang(1), truoc: () => sang(-1), moTap: () => { veTap(); tap.bat(!tap.mo) }, tha: () => tap.mo && (tap.bat(false), true), thich: () => thichPhim(phim)
+  })
+  const tap = tamTap({ xem: n => { tap.bat(false); if (n !== nay?.n) chieu(n) }, ban: k => doiBan(k), doi: b => may.ban(b) }); may.e.append(tap.e); may.datAm(to)
+  function taoKhung(link, n, an) { const f = tao('iframe', an ? 'an-khung' : ''); f.setAttribute('sandbox', HOP); f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; f.tabIndex = -1; f.src = link; may.khung.append(f); return { f, link, n, luc: Date.now(), t: 0, d: 0, dung: true } }
+  const boKhung = c => { if (c) { c.doc?.bo(); c.f.remove() } }          // gỡ hẳn ra, không để phim cũ chạy ngầm
+  const canhLau = () => { clearTimeout(henLau); henLau = setTimeout(() => { if (nay && !nay.hien && !nay.xin) hong() }, 26000) }
+  function tatMay() { ghiNho(); boKhung(nay); boKhung(ke); nay = ke = null; tap.bat(false); clearTimeout(henLau); cho.an_(); if (document.fullscreenElement) document.exitFullscreen().catch(() => { }) }
+  /** bấm một ghế: vào phòng chiếu tập đó */
+  function vaoXem(p, n, tu) { phim = p; moTang('may', p.goc); chieu(n || 0, tu) }
   function chieu(n, tu) {
-    const link = n ? linkCua(n) : phim.link; if (!link) return
-    boKhung(nay); boKhung(ke); ke = null; nay = taoKhung(link, n); nay.tu = tu ?? choCu(n); vaoTap(); hienCho(n ? 'Đang mở tập ' + n : 'Đang mở phim')
-    clearTimeout(henLau); henLau = setTimeout(() => { if (nay && !nay.hien && !nay.xin) hong() }, 26000)
+    const link = n ? linkCua(phim, n) : phim.xem || phim.goc; if (!link) return hienCho(phim, 'Tập này trang chưa có', [nutChu('Đóng', () => huy())])
+    may.e.classList.remove('nhuong'); boKhung(nay); boKhung(ke); ke = null; nay = taoKhung(link, n); nay.tu = tu ?? (choDo(phim, n)?.[0] || 0); vaoTap(); hienCho(phim, n ? 'Đang mở tập ' + n : 'Đang mở phim'); canhLau(); if (phim.chuaDoc || n && Date.now() - phim.luc > 36e5) docKhung(nay, phim)
   }
-  function vaoTap() {
-    try { history.replaceState(null, '', nay.link) } catch { }
-    tenPhim.textContent = phim.ten; tenTap.textContent = nay.n ? 'Tập ' + nay.n : ''; document.title = phim.ten + (nay.n ? ', tập ' + nay.n : ''); nutKe.hidden = nutTap.hidden = phim.so.length < 2; nutKe.disabled = !ganTap(nay.n, 1); veTap(); ghiNho()
+  /** đọc các tập ngay trong khung đang chiếu, khỏi mở trang hai lần */
+  async function docKhung(c, p) {
+    c.doc = noiDoc(c.f); let x = null; try { x = await c.doc.xin('doc', { k: 'phim' }, 45) } catch { } c.doc?.bo(); c.doc = null; if (!x?.tap) { if (p.chuaDoc) doanTap(p, c); return }
+    const r = tuTrang(x), moi = thanhMot(r, p.goc ? p : { ...p, goc: '' }, c.link); nhoTrang(x); const doan = p.chuaDoc; p.chuaDoc = 0; if (!p.ten || p.tenDoan) { p.ten = r.ten || p.ten; p.tenDoan = 0 }
+    if (moi.so.length) { gopTap(p, moi); p.goc ||= moi.goc; if (doan && !xem[p.khoa]) p.khoa = moi.khoa; luuNho(p); const l = doan && c.n && linkCua(p, c.n); if (l && l !== c.link && nay === c && (!c.hien || c.t < 4)) { c.link = l; if (!p.bia && r.bia) p.bia = r.bia; datDen(p); return chieu(c.n, c.tu) } } else if (doan) doanTap(p, c); if (!p.bia && r.bia) p.bia = r.bia; if (phim === p && nay) { if (doan) datDen(p); if (!cho.an && !nay.xin) hienCho(p, nay.n ? 'Đang mở tập ' + nay.n : 'Đang mở phim'); veTen(); veTap(); ghiNho() } if (trangDang === p) vePhim()
   }
-  function hong(chu = 'Tập này chưa lên hình') {
-    const c = nay, khac = phim.ban.find(b => b.loai && b.loai !== banCua(c) && b.tap.has(c.n))
-    hienCho(chu, [nutChu('Thử lại', () => chieu(c.n, c.tu), true), khac && nutChu('Coi bản ' + TEN_BAN[khac.loai].toLowerCase(), () => chonBan(khac.loai)), nutGoc()].filter(Boolean))
+  /** trang không bày danh sách tập: suy từ chính cái link, tới tập kế là hết */
+  function doanTap(p, c) { p.chuaDoc = 0; const o = docLink(c.link); if (o.truoc == null || !c.n) return; for (let i = 1; i <= c.n + 1; i++) p.tap.set(i, linkTap(o, i)); p.doan = 1; dungPhim(p); veTen(); veTap() }
+  function vaoTap() { if (phim.doan && nay.n === phim.so.at(-1)) doanTap(phim, nay); datLink(nay.link); may.nhip(nay.tu || 0, choDo(phim, nay.n)?.[1] || 0, true); veTen(); veTap(); ghiNho() }
+  function veTen() {
+    const n = nay.n, hai = haiBan(phim), k = banCua(nay); document.title = phim.ten + (n ? ', tập ' + n : ''); may.ten(n ? 'Tập ' + n : phim.ten, n ? phim.ten : tenTrang(), { tap: phim.so.length > 1, ke: ganTap(n, 1), thich: !!xem[phim.khoa]?.thich })
+    may.hangBan.replaceChildren(hai ? nut('phu-nut kinh', 'Đổi sang ' + TEN_BAN[k === 'tm' ? 'vs' : 'tm'].toLowerCase(), () => doiBan(k === 'tm' ? 'vs' : 'tm'), TEN_BAN[k]) : '')
   }
-  async function ghiNho() {
-    if (!phim || !nay) return; lucGhi = Date.now()
-    const { xem: x = {} } = await kho.get('xem'), m = x[phim.khoa] || { vt: {} }, c = nay; if (!c) return
-    Object.assign(m, { ten: phim.ten, bia: phim.bia, link: c.link, tap: c.n, xa: Math.max(m.xa || 0, c.n - 1), luc: Date.now() })
-    if (c.hien && c.d > 90) { m.vt[c.n] = [Math.floor(c.t), Math.floor(c.d)]; const k = Object.keys(m.vt); if (k.length > 60) delete m.vt[k[0]] }
-    x[phim.khoa] = m; xem = x; kho.set({ xem: x })
+  const veTap = () => { if (phim?.so.length > 1 && nay) tap.dat({ so: phim.so, nay: nay.n, chieu: true, xem: nhinTap(phim), ...phanBan(phim), banNay: banCua(nay) }) }
+  function hong(chu) {
+    const c = nay, k = banCua(c) === 'tm' ? 'vs' : 'tm', khac = haiBan(phim) && (phim.haiTrang || (k === 'tm' ? phim.tm : phim.tap).has(c.n)); chu ||= phim.doan && c.n === phim.so.at(-1) ? 'Có thể phim mới tới tập ' + (c.n - 1) : (c.n ? 'Tập ' + c.n : 'Phim này') + ' chưa lên hình'
+    hienCho(phim, chu, [nutChu('Thử lại', () => chieu(c.n, c.tu), true), khac && nutChu('Xem bản ' + TEN_BAN[k].toLowerCase(), () => doiBan(k)), nutChu('Mở trang gốc', () => gui({ tay: 1 }))].filter(Boolean))
   }
-  function veTap(cuon) {
-    if (!phim) return; const xa = xem[phim.khoa]?.xa || 0
-    ghe.replaceChildren(...phim.so.map(n => { const b = nut('ghe' + (n === nay?.n ? ' nay' : n <= xa ? ' xong' : ''), 'Tập ' + n, () => { tap.hidden = true; chieu(n) }, String(n)); return b }))
-    const co = new Set(phim.ban.map(b => b.loai).filter(Boolean)); if (phim.haiBan) co.add('tm').add('vs')
-    const dang = nay && banCua(nay) || banNay; doiBan.hidden = co.size < 2; doiBan.replaceChildren(...['tm', 'vs'].map(k => { const b = nut('', '', () => chonBan(k), TEN_BAN[k]); b.setAttribute('aria-pressed', dang === k); return b }))
-    tenTap.textContent = (nay?.n ? 'Tập ' + nay.n : '') + (co.size > 1 ? ', ' + TEN_BAN[dang].toLowerCase() : '')
-    if (cuon) ghe.querySelector('.nay')?.scrollIntoView({ block: 'center' })
+  function ghiNho(xong) {
+    if (!phim || !nay) return; lucGhi = Date.now(); const c = nay, p = phim
+    suaXem(p, m => { Object.assign(m, { link: c.link, tap: c.n, luc: Date.now(), banNay: banCua(c) }); m.da = daCua(m); if (!c.hien || c.d < 91 || p.vip.includes(c.n)) return; if (xong) delete m.vt[c.n]; else m.vt[c.n] = [Math.floor(c.t), Math.floor(c.d)]; if (xong || c.t > c.d - Math.max(20, Math.min(90, c.d * .05))) m.da = themDai(m.da, c.n); const k = Object.keys(m.vt); if (k.length > 60) delete m.vt[k.find(x => +x !== c.n)] })
   }
-  async function chonBan(k) { banNay = k; tap.hidden = true; await gui({ ban: k }); if (nay) chieu(nay.n, nay.hien ? nay.t : nay.tu) }
-  function phatDung() { if (!nay) return; if (nay.xin) { nay.xin = 0; hienCho('Đang mở'); clearTimeout(henLau); henLau = setTimeout(() => { if (nay && !nay.hien) hong() }, 26000) } lenh({ k: nay.dung ? 'phat' : 'dung' }); thuc() }
-  function tua(s) { if (nay?.d) { nay.t = Math.max(0, Math.min(nay.d - 1, nay.t + s)); nay.vuaTua = Date.now(); lenh({ k: 'tua', t: nay.t }); veThanh(); thuc() } }
-  function datTo(v) { to = Math.max(0, Math.min(1, v)); lenh({ k: 'to', to }); keoTo.value = to; keoTo.style.setProperty('--p', to * 100 + '%'); nutIm.replaceChildren(hinh(to ? 'to' : 'im')); nutIm.title = to ? 'Tắt tiếng' : 'Bật tiếng'; kho.set({ to }); thuc() }
-  function toanMan() { document.fullscreenElement ? document.exitFullscreen() : h.requestFullscreen?.().catch(() => { }) }
-  function sang(d) { const n = ganTap(nay?.n, d); if (!n) return; if (d > 0 && ke?.n === n && ke.san) doiKhung(); else chieu(n) }
+  function doiBan(k) { if (k === banNay && !nay) return; banNay = k; gui({ ban: k }); tap.bat(false); if (nay) chieu(nay.n, nay.hien ? nay.t : nay.tu) }
+  function sang(d) { const n = ganTap(nay?.n, d); if (!n) return; if (!nay.het) ghiNho(); if (d > 0 && ke?.n === n && ke.san) doiKhung(); else chieu(n) }
   /** tập kế nạp sẵn ở lớp dưới, hết tập là đổi lớp: không nháy, không thoát toàn màn hình */
-  function napKe() { const n = ganTap(nay.n, 1), l = n && linkCua(n); if (l && !ke) ke = taoKhung(l, n, true) }
+  function napKe() { const n = ganTap(nay.n, 1), l = n && linkCua(phim, n); if (l && !ke && !(phim.doan && n > nay.n + 1)) ke = taoKhung(l, n, true) }
   function doiKhung() {
-    const cu = nay, moi = ke; ke = null; nay = moi; nay.tu = 0; nay.hien = 1; nay.luc = Date.now(); nay.f.className = ''; boKhung(cu); lenh({ k: 'phat', cho: 0, im: 0, to }); cho.hidden = true; vaoTap(); thuc()
-    clearTimeout(henLau); henLau = setTimeout(() => { if (nay === moi && nay.t < .5) chieu(nay.n) }, 7000)
+    const cu = nay, moi = ke; ke = null; nay = moi; moi.tu = 0; moi.hien = 1; moi.dung = false; moi.luc = Date.now(); moi.f.className = ''; boKhung(cu); lenh({ k: 'phat', cho: 0, im: 0, to, ten: phim.ten, tap: moi.n }); cho.an_(); vaoTap(); may.thuc()
+    clearTimeout(henLau); henLau = setTimeout(() => { if (nay === moi && moi.t < .5) chieu(moi.n) }, 7000)
   }
-  function het() { const n = ganTap(nay.n, 1); if (n) return sang(1); if (!nay.het) { nay.het = 1; tap.hidden = !phim.so.length; veTap(true); thuc() } }
-  function veThanh() {
-    const c = nay; if (!c) return
-    if (!dangKeo) { keo.max = c.d || 1; keo.value = c.t; keo.style.setProperty('--p', (c.d ? c.t / c.d * 100 : 0) + '%') }
-    thoiGian.textContent = c.d ? gio(dangKeo ? keo.value : c.t) + ' / ' + gio(c.d) : ''
-    if (nutPhat.dataset.k !== String(c.dung)) { nutPhat.dataset.k = c.dung; nutPhat.replaceChildren(hinh(c.dung ? 'phat' : 'dung')); nutPhat.title = c.dung ? 'Phát' : 'Dừng'; nutPhat.setAttribute('aria-label', nutPhat.title) }
-    nutTo.hidden = !c.dung || !cho.hidden
-  }
-  function thuc() { chieuHop.classList.remove('nghi'); clearTimeout(henNghi); henNghi = setTimeout(() => { if (nay && !nay.dung && cho.hidden && tap.hidden && !dangKeo) chieuHop.classList.add('nghi') }, 2600) }
+  function het() { if (nay.het) return; nay.het = 1; ghiNho(true); const n = ganTap(nay.n, 1); if (n) return sang(1); dongTang() }
 
   addEventListener('message', e => {
-    const m = e.data?.__rapTin; if (!m || !e.source || e.source === window) return
-    let w = e.source; for (let i = 0; i < 6 && w.parent !== window; i++) w = w.parent
-    const c = [nay, ke].find(x => x && x.f.contentWindow === w); if (!c) return
-    if (m.k === 'chao') return e.source.postMessage({ __rapLenh: { k: 'dat', cho: c === ke ? 1 : 0, im: c.im ? 1 : 0, to } }, '*')
-    if (m.k === 'phim') return c === nay && phimBam(m.phim)
-    if (m.k === 'ban') { phim.haiBan = true; c.ban = m.nay || banNay; return c === nay && veTap() }
-    if (m.k === 'san') { c.san = true; c.d = m.d; return }
+    const m = e.data; if (!m || !e.source || e.source === window) return
+    if (m.__rapChao || m.__rapTra) { for (const k of khungDoc) if (k.f.contentWindow === e.source) k.nghe(m); return }
+    const t = m.__rapTin; if (!t) return; let w = e.source; for (let i = 0; i < 6 && w.parent !== window; i++) w = w.parent
+    const c = [nay, ke].find(x => x?.f.contentWindow === w); if (!c) return
+    if (t.k === 'chao') return e.source.postMessage({ __rapLenh: { k: 'dat', mo: 1, cho: c === ke ? 1 : 0, im: 0, to, ban: banNay, ten: phim.ten, tap: c.n } }, '*')
+    if (t.k === 'phim') return c === nay && phimBam(t.phim)
+    if (t.k === 'ban') { phim.haiTrang = 1; c.ban = t.nay || banNay; if (c === nay) { veTen(); veTap(); if (t.thieu) bao('Tập này chưa có ' + TEN_BAN[banNay].toLowerCase() + ', đang chiếu bản ' + TEN_BAN[c.ban].toLowerCase()) } return }
+    if (t.k === 'san') { c.san = true; c.d = t.d; return }
     if (c !== nay) return
-    if (m.k === 'tay') return hienCho('Trang này cần bạn tự xác minh một lần. Bấm Mở trang gốc, xác minh xong thì bấm nút Rạp trên thanh trình duyệt.', [nutGoc()])
-    if (m.k === 'xin' && !c.hien) { if (!c.xin) { c.xin = 1; hienCho(c.n ? 'Tập ' + c.n + ' sẵn rồi' : 'Phim sẵn rồi', [nutChu('Phát', () => phatDung(), true)]) } return }
-    if (m.k !== 'nhip') return
-    // clip ngắn chạy trước phim là quảng cáo: che lại, tắt tiếng, chờ phim thật
-    if (!c.hien && c.n && m.d && m.d < 90 && Date.now() - c.luc < 75000) { if (!c.im) { c.im = 1; lenh({ k: 'dat', im: 1 }) } chuCho.textContent = 'Đang bỏ qua quảng cáo của trang'; return }
-    if (!c.hien) { c.hien = 1; c.im = 0; clearTimeout(henLau); lenh({ k: 'dat', im: 0, to }); if (c.tu > 5 && c.tu < m.d - 20) lenh({ k: 'tua', t: c.tu }); cho.hidden = true; thuc() }
-    if (Date.now() - (c.vuaTua || 0) > 700) c.t = m.t; c.d = m.d; c.dung = m.p; veThanh()
-    if (m.d > 90 && m.t > m.d - 80) napKe()
-    if (m.e || m.d > 90 && m.t >= m.d - .6) het()
-    else if (Date.now() - lucGhi > 5000 && !m.p) ghiNho()
+    if (t.k === 'tay') return hienCho(phim, 'Trang này cần bạn tự xác minh một lần. Bấm Mở trang gốc, xác minh xong thì bấm nút Rạp trên thanh trình duyệt.', [nutChu('Mở trang gốc', () => gui({ tay: 1 }), true)])
+    if (t.k === 'mau') { if (t.v) hienCho(phim, 'Đang bỏ qua quảng cáo của trang'); else if (c.hien) cho.an_(); return }
+    if (t.k === 'qc') { may.e.classList.toggle('nhuong', t.v); if (t.v) cho.an_(); return }
+    if (t.k === 'xin' && !c.hien) { if (!c.xin) { c.xin = 1; clearTimeout(henLau); hienCho(phim, c.n ? 'Tập ' + c.n + ' sẵn rồi' : 'Phim sẵn rồi', [nut('chinh', '', () => may.phim('k'), hinh('phat'), 'Phát')]) } return }
+    if (t.k !== 'nhip') return
+    if (!c.hien) { c.hien = 1; c.xin = 0; may.e.classList.remove('nhuong'); clearTimeout(henLau); lenh({ k: 'dat', im: 0, to }); if (c.tu > 5 && c.tu < t.d - 20) { c.vuaTua = Date.now(); c.t = c.tu; lenh({ k: 'tua', t: c.tu }) } may.thuc() } if (!cho.an) cho.an_()
+    if (Date.now() - (c.vuaTua || 0) > 700) c.t = t.t; c.d = t.d; c.dung = t.p; may.doi(t.w && !t.p); nhin1()
+    if (t.d > 90 && t.t > t.d - 80) napKe(); if (t.e || t.d > 90 && t.t >= t.d - .6) het(); else if (Date.now() - lucGhi > 5000 && !t.p) ghiNho()
   })
-
-  function phimBam(k) {
-    if (sanhHop.hidden === false) return
-    const v = { ' ': phatDung, k: phatDung, ArrowLeft: () => tua(-10), ArrowRight: () => tua(10), ArrowUp: () => datTo(to + .1), ArrowDown: () => datTo(to - .1), f: toanMan, n: () => sang(1), p: () => sang(-1), Escape: () => { tap.hidden = true } }[k]; if (v) { v(); return true }
-  }
-  addEventListener('keydown', e => { const g = e.composedPath()[0]; if (e.metaKey || e.ctrlKey || e.altKey || g.matches?.('input:not([type=range])') || e.key === ' ' && g.matches?.('button')) return; if (phimBam(e.key)) e.preventDefault() })
-  chieuHop.addEventListener('mousemove', thuc); chieuHop.addEventListener('pointerdown', thuc)
-  let henBam = 0
-  lop.onclick = () => { if (!tap.hidden) { tap.hidden = true; return } clearTimeout(henBam); henBam = setTimeout(phatDung, 210) }
-  lop.ondblclick = () => { clearTimeout(henBam); toanMan() }
-  cho.onclick = e => { if (nay?.xin && !e.target.closest('button')) phatDung() }
-  keo.oninput = () => { dangKeo = true; keo.style.setProperty('--p', keo.value / keo.max * 100 + '%'); veThanh() }
-  keo.onchange = () => { dangKeo = false; if (nay) { nay.t = +keo.value; nay.vuaTua = Date.now(); lenh({ k: 'tua', t: nay.t }); veThanh() } keo.blur(); thuc() }
-  keoTo.oninput = () => datTo(+keoTo.value)
-  addEventListener('pagehide', ghiNho)
+  const phimBam = k => tang.at(-1) === 'may' && !(k === 'Escape' && document.fullscreenElement) && may.phim(k)
+  addEventListener('keydown', e => {
+    const g = e.composedPath()[0]; if (e.metaKey || e.ctrlKey || e.altKey) return; const chu = g.matches?.('input:not([type=range])')
+    if (e.key === 'Escape' && !cho.an && tang.at(-1) !== 'may') return huy(); if (tang.at(-1) === 'may') { if (chu || e.key === ' ' && g.matches?.('button')) return; if (phimBam(e.key)) e.preventDefault(); return }
+    if (e.key === 'Enter' && tang.at(-1) === 'phim' && !g.matches?.('button')) return vaoXem(trangDang, tapNen(trangDang))
+    if (e.key === 'Escape') { if (chu && oTim.value) { oTim.value = ''; timSanh() } else if (!S.querySelector(':popover-open')) dongTang() } else if (e.key === '/' && !chu && tang.at(-1) === 'sanh') { e.preventDefault(); oTim.focus() }
+  })
+  cho.e.addEventListener('click', e => { if (nay?.xin && !e.target.closest('button')) may.phim('k') })
+  // đóng thẻ thì trang không kịp tự ghi, nhờ tiện ích ghi hộ chỗ đang xem
+  addEventListener('pagehide', () => { if (nay?.hien && nay.d > 90 && !phim.vip.includes(nay.n)) gui({ cho: { khoa: phim.khoa, n: nay.n, t: Math.floor(nay.t), d: Math.floor(nay.d) } }); ghiNho(); if (D?.dat) luuDs() })
 
   /* ---------- sảnh: mọi phim của trang ---------- */
-  const oTim = tao('input'), nhanTim = tao('label', 'o-tim', hinh('tim'), oTim), luoiXem = tao('div', 'luoi'), khuXem = tao('section', '', tao('h2', '', 'Đang xem'), luoiXem), luoi = tao('div', 'luoi'), trong = tao('p', 'trong'), day = tao('div'), tenSanh = tao('b')
-  oTim.type = 'search'; oTim.placeholder = 'Tìm phim'; oTim.setAttribute('aria-label', 'Tìm phim'); oTim.autocomplete = 'off'
-  const tieuDe = tao('h2', '', 'Tất cả phim'), sanhHop = tao('div', 'sanh', tao('div', 'tren', nut('tron', 'Về Rạp', () => gui({ ve: 1 }), hinh('lui')), tenSanh, nhanTim), khuXem, tieuDe, luoi, trong, day)
-  S.append(tao('div', 'nha', chieuHop, sanhHop)); sanhHop.hidden = true
-  let ds = [], co = new Set(), sau = null, sanhU = ''
-  const theDom = (c, lam, phu, pt) => { const i = tao('img'); i.loading = 'lazy'; i.decoding = 'async'; i.alt = ''; i.src = c.bia; i.onerror = () => i.remove(); const da = pt && tao('span', 'da'); if (da) da.style.width = pt + '%'; const e = tao('button', 'the', tao('span', 'anh', i, da), tao('span', 'chu', c.ten), phu && tao('span', 'phu', phu)); e.type = 'button'; e.onclick = lam; return e }
-  function themThe(moi, thayHet) {
-    if (thayHet) { ds = []; co = new Set(); luoi.replaceChildren() }
-    const m = moi.filter(c => { const k = gonLink(c.link); if (co.has(k)) return false; co.add(k); c.tim = boDau(c.ten); return true }); ds.push(...m); luoi.append(...m.map(c => c.dom = theDom(c, () => moThe(c)))); loc()
+  const oTim = tao('input'), nutTim = nut('', 'Thôi tìm', () => { oTim.value = ''; timSanh(); oTim.focus() }, hinh('dong')), hangXem = tao('div', 'hang-ngang'), khuXem = tao('section', 'hang-phim', tao('h2', '', 'Đang xem'), hangXem), soPhim = tao('span'), nutXep = nut('', '', () => { xepTen = !xepTen; kho.set({ xepTen }); veLuoi(true) }), dauLuoi = tao('div', 'dau-luoi', soPhim, tao('span', 'gian'), nutXep), trong = tao('p', 'goi'), tenSanh = tao('h1'), oLogo = tao('span'), skSanh = sanKhau()
+  oTim.type = 'text'; oTim.placeholder = 'Tìm phim trong trang này'; oTim.setAttribute('aria-label', oTim.placeholder); oTim.autocomplete = 'off'; oTim.spellcheck = false; nghieng(hangXem); let xepTen = !!cu.xepTen, D = null, dangLay = false, henTim = 0, lucVe = 0
+  const sanh = tao('div', 'sanh', skSanh.e, tao('div', 'thanh-tren', nutTron('lui', 'Về Rạp', () => veRap(), 'be'), tao('span', 'gian'), tao('div', 'o-tim kinh', oTim, nutTim)), tao('div', 'ten-trang', oLogo, tenSanh), khuXem), lk = luoi(c => moThe(c), sanh), khoLuoi = tao('div', 'kho-luoi', dauLuoi, lk.e, trong); sanh.append(khoLuoi)
+  khoDoc.after(sanh, tp.e, may.e); hienTang()
+  /** hai link cùng đường dẫn, cùng tên, chỉ khác mấy chữ đếm khách sau dấu ? là một phim */
+  const khoaThe = c => { const g = gon(c.link), i = g.indexOf('?'); return i < 0 ? g : g.slice(0, i) + '?' + c.ten.toLowerCase() }
+  const tenTrang = () => trang[O]?.ten || location.hostname.replace(/^(www|m)\./, '')
+  /** nhớ trang này: tên, logo. Lần đầu vào thì ghi thêm vào dải trang của Rạp */
+  function nhoTrang(x, laNhaX) { const c = trang[O], cu = typeof c === 'number' ? { luc: c } : c || {}, chu = x?.web || laNhaX && x?.ten, ten = chu ? tenNgan(O + '/', chu) : ''; xep = xep.then(async () => { const { trang: t = {} } = await kho.get('trang'); t[O] = { ...cu, ten: cu.ten || ten || undefined, logo: x?.logo || cu.logo, luc: Date.now(), ...(D ? { so: D.ds.length, xong: D.xong || 0 } : {}) }; trang = t; await kho.set({ trang: t }) }).catch(() => { }) }
+  async function napDs() { if (D) return; const k = 'ds:' + O, m = (await kho.get(k))[k]; D = m ? { ...m, ds: m.ds.map(([l, ten, bia]) => ({ link: l[0] === '/' ? O + l : l, ten, bia: bia || '' })) } : { ds: [] }; D.co = new Set(D.ds.map(khoaThe)) }
+  function luuDs() { const { co, dat, ds, ...con } = D; D.dat = 0; return kho.set({ ['ds:' + O]: { ...con, luc: Date.now(), ds: ds.map(c => [c.link.startsWith(O + '/') ? c.link.slice(O.length) : c.link, c.ten, c.bia]) } }).then(() => nhoTrang()) }
+  function datDs(ds) { const co = new Map(); for (const c of ds) { const g = khoaThe(c), x = co.get(g); if (!x) co.set(g, c); else if (!x.bia && c.bia) x.bia = c.bia } D.ds = [...co.values()]; D.co = new Set(co.keys()); D.dat = 1 }
+  /** gắn chỗ đang xem vào tấm bìa */
+  function theoDoi() { const r = new Map(); for (const m of Object.values(xem)) if (m.luc && m.link?.startsWith(O + '/')) { if (m.goc) r.set(gon(m.goc), m); r.set(deSo(m.ten), m) } return r }
+  const nhan1 = (c, m) => { if (!m) return c; const v = m.vt?.[m.tap]; return { ...c, phu: m.tap ? 'Tập ' + m.tap : c.phu, phan: v ? v[0] / v[1] : 0 } }
+  function veTenTrang() { const ten = tenTrang(), l = trang[O]?.logo, k = ten + '|' + (l || ''); if (oLogo.dataset.k === k) return; oLogo.dataset.k = k; tenSanh.textContent = ten; oLogo.replaceChildren(logo({ ten, logo: l })); if (tang.at(-1) === 'sanh') document.title = ten }
+  function veSanh() {
+    if (!tang.includes('sanh')) return; veTenTrang()
+    const m = Object.values(xem).filter(x => x.luc && x.link?.startsWith(O + '/')).sort((a, b) => b.luc - a.luc).slice(0, 16); khuXem.hidden = !m.length || !!oTim.value.trim(); hangXem.replaceChildren(...m.map(x => the(nhan1({ ten: x.ten, bia: x.bia }, x), () => moXem(x)))); const d = m[0] || D?.ds[0]; if (tang.at(-1) === 'sanh') { skSanh.dat(d || null); datDen(d); document.title = tenTrang() } veLuoi()
   }
-  function loc() { const q = boDau(oTim.value).split(/\s+/).filter(Boolean); let n = 0; for (const c of ds) { const g = q.every(t => c.tim.includes(t)); c.dom.hidden = !g; n += g } khuXem.hidden = !!q.length || !luoiXem.childElementCount; tieuDe.textContent = q.length ? 'Tìm thấy ' + n + ' phim' : 'Tất cả phim (' + ds.length + ')'; trong.textContent = !n && q.length && sanhXong ? 'Trang này không có phim nào tên vậy.' : ''; }
-  let sanhXong = false
-  oTim.oninput = () => { loc(); sanhHop.scrollTop = 0 }
-  const chuHtml = s => new DOMParser().parseFromString(s, 'text/html').body.textContent.trim()
-  /** trang làm bằng WordPress thì có sẵn danh sách đủ mọi phim, mới cập nhật đứng đầu */
-  async function dsDu(mau, l) {
-    const U = O + '/wp-json/wp/v2/posts?per_page=100&orderby=modified&_embed=wp:featuredmedia&_fields=link,title,_links,_embedded&page='
-    const doi = x => x.map(x => { const m = x._embedded?.['wp:featuredmedia']?.[0], c = Object.values(m?.media_details?.sizes || {}).filter(s => s.width >= 280 && s.height > s.width).sort((a, b) => a.width - b.width)[0]; return { link: x.link, ten: chuHtml(x.title.rendered), bia: c?.source_url || m?.source_url } }).filter(x => x.bia && x.ten)
-    for (let i = 1, n = 1; i <= n && l === luot; i++) {
-      const r = await fetch(U + i); if (!r.ok || !/json/.test(r.headers.get('content-type') || '')) return i > 1
-      n = Math.min(20, +r.headers.get('x-wp-totalpages') || 1); const x = doi(await r.json()); if (l !== luot) return true
-      if (i === 1 && x.filter(c => mau.has(gonLink(c.link))).length < 3) return false          // bài viết của trang không phải là phim
-      themThe(x, i === 1)
+  function veLuoi(het) {
+    if (!D || !tang.includes('sanh')) return; const q = oTim.value.trim(), cu = theoDoi(); nutTim.hidden = !q; nutXep.hidden = !!q || !D.ds.length; nutXep.replaceChildren(xepTen ? 'Tên A tới Z' : 'Mới cập nhật', hinh('xep')); soPhim.classList.toggle('dang', dangLay)
+    const r = q ? timTen(D.ds, q, 240) : null, ds = r ? r.ds : xepTen ? D.ds.slice().sort((a, b) => a.ten.localeCompare(b.ten, 'vi', { numeric: true })) : D.ds; soPhim.textContent = r ? (!r.ds.length ? '' : r.gan ? 'Tên gần giống' : 'Tìm thấy ' + soViet(r.ds.length) + ' phim') : D.ds.length ? soViet(D.ds.length) + ' phim' + (dangLay ? ', đang lấy thêm' : '') : ''
+    trong.textContent = ds.length ? '' : q ? timLau ? 'Đang hỏi ô tìm của trang' : 'Trang này không có phim nào tên vậy.' : dangLay ? 'Đang lấy phim của trang' : 'Trang này em không thấy phim nào.'; trong.hidden = !!ds.length
+    const k = [q, xepTen].join('|'); if (!het && lk.k === k && lk.ds && ds.length > lk.ds.length && !xepTen && !q && lk.ds.every((c, i) => i > 400 || c.link === ds[i].link)) { lk.noi(ds.slice(lk.ds.length).map(c => nhan1(c, cu.get(gon(c.link)) || cu.get(deSo(c.ten))))); lk.ds = ds; return }
+    if (!het && lk.k === k && lk.ds?.length === ds.length && lk.ds.every((c, i) => i > 400 || c.link === ds[i].link) && lk.moc === cu.size + '|' + [...cu.values()].reduce((a, m) => Math.max(a, m.luc), 0)) return
+    if (!het && lk.k === k && sanh.scrollTop > 700) { lk.cho = 1; return } lk.cho = 0          // đang kéo dở thì để yên, về đầu trang rồi mới xếp lại
+    lk.k = k; lk.ds = ds; lk.moc = cu.size + '|' + [...cu.values()].reduce((a, m) => Math.max(a, m.luc), 0); lk.dat(ds.map(c => nhan1(c, cu.get(gon(c.link)) || cu.get(deSo(c.ten)))))
+  }
+  /* gõ là lọc trong danh sách ngay, dừng tay thì hỏi thêm ô tìm của chính trang đó */
+  let timLau = false, lanTim = 0, docTim = null; const daTim = new Set()
+  function timSanh() {
+    clearTimeout(henTim); const q = oTim.value.trim(), l = ++lanTim; docTim?.bo(); docTim = null; khuXem.hidden = !!q || !hangXem.childElementCount; sanh.classList.toggle('dang-tim', !!q); const chua = q.length > 1 && !daTim.has(q.toLowerCase()); timLau = chua; veLuoi(); if (!chua) return
+    henTim = setTimeout(async () => {
+      const m = /(^|\.)wetv\.vip$/.test(location.hostname) ? 'https://wetv.vip/vi/search/@@' : D.tim || O + '/?s=@@', d = docTim = moDoc(m.replace('@@', encodeURIComponent(q)))
+      try { const x = await d.xin('doc', { k: 'tim' }, 30); if (x?.the) { daTim.add(q.toLowerCase()); const moi = timTen(thanhPhim(x.the), q, 60).ds.map(({ link, ten, bia }) => ({ link, ten, bia })).filter(c => !D.co.has(khoaThe(c))); if (moi.length) { datDs([...D.ds, ...moi]); luuDs() } } } catch { } finally { d.bo(); if (docTim === d) docTim = null }
+      if (l === lanTim) { timLau = false; veLuoi() }
+    }, 600)
+  }
+  sanh.addEventListener('scroll', () => { if (lk.cho && sanh.scrollTop < 300) veLuoi(true) }, { passive: true })
+  oTim.addEventListener('input', () => { timSanh(); sanh.scrollTop = Math.min(sanh.scrollTop, 0) }); oTim.addEventListener('keydown', e => { if (e.key === 'Enter') oTim.blur() })
+
+  async function moSanh(q, d, x) {
+    await napDs(); if (x) { datDs([...thanhPhim(x.the), ...D.ds]); nhoTrang(x) } moTang('sanh', x ? DAU : O + '/'); if (q) oTim.value = q; const san = D.ds.length > 0
+    if (san) { cho.an_(); veSanh() } else hienCho({ ten: tenTrang(), bia: '' }, 'Đang lấy phim của trang'); if (q) timSanh(); layHet(d, 0, x ? DAU : '')
+  }
+
+  /* ---------- lấy cho đủ phim của trang, y như app: có danh sách sẵn thì lấy một mạch, đọc thẳng mã trang được thì bốn trang một lượt, không thì bày từng trang ra mà đọc ---------- */
+  const NHIEU = 15000, NGAY = 864e5, dangChieu = () => !!nay && !nay.dung
+  function layHet(d, lai, tu) { if (dangLay) { d?.bo(); return } dangLay = true; const lam = async () => { try { await lay(d, lai, tu) } catch (e) { if (!D.ds.length) { if (tang.at(-1) === 'sanh') loiMo(e, () => { cho.hien(cho.o, 'Đang lấy phim của trang'); layHet() }) } } finally { dangLay = false; if (D.dat) luuDs(); veLuoi() } }; navigator.locks ? navigator.locks.request('rap-lay', { ifAvailable: true }, k => k ? lam() : void (dangLay = false, d?.bo(), veLuoi())) : lam() }
+  const ve1 = () => { if (Date.now() - lucVe > 900) { lucVe = Date.now(); if (tang.at(-1) === 'sanh') { if (!cho.an && D.ds.length) { cho.an_(); veSanh() } else veLuoi() } } }
+  async function lay(d, lai, tu) {
+    const goc = tu || O + '/'; d ||= moDoc(goc); const bay = []
+    try {
+      let x = nhin(d, await d.xin('doc', { k: 'ds' }, 60)); if (D.xong && (lai || Date.now() - D.xong > 7 * NGAY)) { D.xong = 0; D.hang = D.da = null; D.du = 0 } const moiDu = !!D.xong, dau = thanhPhim(x.the), cu = D.ds, cuCo = D.co
+      if (dau.length < 4 && !cu.length) throw Object.assign(new Error('không có phim'), { ma: 'trong' }); datDs([...dau, ...cu]); nhoTrang(x, !tu); lucVe = 0; ve1(); const m = await d.xin('oTim', {}, 10).catch(() => ''); if (m) D.tim = m
+      const co = new Set(dau.map(khoaThe)), het = []; let n = 1, i = 1
+      for (; i <= Math.min(n, 150); i++) {
+        while (dangChieu() && i > 1) await ngu(2); const y = await d.xin('du', { i }, 45).catch(() => null); if (!y) break; const p = thanhPhim(y.ds); if (i === 1 && p.filter(c => co.has(khoaThe(c))).length < Math.min(3, dau.length)) break; n = y.n; het.push(...p)
+        datDs([...dau, ...het, ...cu]); ve1(); if (moiDu && p.every(c => cuCo.has(khoaThe(c)))) return; if (i % 6 === 0) luuDs()
+      }
+      if (het.length) { D.du = i > Math.min(n, 150) ? 1 : 0; if (D.du) { D.hang = []; D.da = null; D.ke = ''; D.xong = Date.now() } datDs([...dau, ...het, ...(D.du ? [] : cu)]); return }
+      if (moiDu) return; const hoc = await d.xin('hoc', { co: dau.map(c => c.link) }, 45).catch(() => null); if (hoc?.khop >= .6) return await diHet(d, dau, hoc, goc)
+      let tr = 1; if (D.ke && !D.du) { tr = D.tr || 2; d.bo(); d = moDoc(D.ke); x = nhin(d, await d.xin('doc', { k: 'ds', tr }, 60)); datDs([...D.ds, ...thanhPhim(x.the)]) }
+      const qua = new Set([gon(goc)]); let trongLien = 0; if (!D.du) for (let j = 0; j < 60; j++) {
+        while (dangChieu()) await ngu(3); let y = null, moi = 0; if (x.ke && !qua.has(gon(x.ke))) { qua.add(gon(x.ke)); await ngu(1); d.bo(); d = moDoc(x.ke); y = nhin(d, await d.xin('doc', { k: 'ds', tr: tr + 1 }, 60)); moi = 1 } else y = await d.xin('them', { so: x.the.length, tr }, 20).catch(() => null)
+        if (!y) { D.du = 1; D.ke = ''; break } if (moi) tr++; const c = D.ds.length; datDs([...D.ds, ...thanhPhim(y.the)]); trongLien = D.ds.length === c ? trongLien + 1 : 0; x = y; D.ke = y.ke || ''; D.tr = tr + 1; ve1(); if (trongLien > 1) { D.du = 1; D.ke = ''; break } if (j % 4 === 3) luuDs(); if (D.ds.length > NHIEU) break
+      }
+      d.bo(); d = null; await diHet(null, dau, hoc || { the: [], muc: [], ke: '' }, goc)
+    } finally { d?.bo(); for (const b of bay) b.bo() }
+  }
+  /** đi hết một web như người ta bấm từng mục: trang nhà, rồi thể loại, năm, quốc gia, mấy hàng "xem tất cả". Nhớ đang tới đâu để lần sau đi tiếp */
+  async function diHet(d, dau, l, goc) {
+    const moi = !D.hang, hang = D.hang ||= [], da = new Set(D.da || []), thieu = new Map(D.ds.filter(c => !c.bia).map(c => [khoaThe(c), c])); let hong = 0, cham = false, soTrang = 0, luc = Date.now(), hocLai = 0, bay = []
+    const xepHang = m => { for (const u of m || []) { const b = bam(gon(u)); if (da.size < 600 && !da.has(b)) { da.add(b); hang.push({ u, tr: 1, trong: 0 }) } } }
+    const them = ds => { const moi = []; for (const c of ds) { const g = khoaThe(c); if (!D.co.has(g)) { D.co.add(g); moi.push(c); if (!c.bia) thieu.set(g, c) } else if (c.bia && thieu.has(g)) { thieu.get(g).bia = c.bia; thieu.delete(g) } } if (moi.length) { D.ds = D.ds.concat(moi); D.dat = 1 } return moi.length }
+    const cat = het => { D.da = [...da]; D.hang = hang; if (het) { D.hang = []; D.da = null; D.xong = Date.now(); D.du = 1; D.ke = '' } luc = Date.now(); return luuDs() }
+    if (moi) { da.add(bam(gon(goc))); if (d && l.ke) { da.add(bam(gon(l.ke))); hang.push({ u: l.ke, tr: 2, trong: 0 }) } xepHang([O + '/']); xepHang(l.muc) } them(thanhPhim(l.the))
+    const muc = async (b, g) => { b.d?.bo(); b.d = moDoc(g.u); try { return await b.d.xin('muc', { tr: g.tr, u: g.u }, 110) } catch { return { ma: 0 } } }
+    while (hang.length && D.ds.length < NHIEU && soTrang < 1500 && hong < 9) {
+      let g = [], r = []
+      if (d) {          // đang xem phim thì đi chậm, một trang một lượt
+        const nhe = dangChieu(); g = hang.splice(0, nhe || cham ? 1 : 4); if (nhe || cham) await ngu(cham ? 2 : 1); const y = await d.xin('nhanh', { ds: g.map(x => [x.u, x.tr]) }, 60).catch(() => ({ mat: 1 }))
+        if (y.mat) { hang.unshift(...g); if (++hocLai > 2) break; d.bo(); d = moDoc(goc); try { nhin(d, await d.xin('doc', { k: 'ds' }, 60)); await d.xin('hoc', { co: dau.map(c => c.link) }, 45) } catch { break } continue } r = y.ds
+      } else { while (dangChieu()) await ngu(3); if (!bay.length || soTrang % 24 === 0) { for (const b of bay) b.d?.bo(); bay = [{}, {}] } g = hang.splice(0, 2); r = await Promise.all(g.map((x, i) => muc(bay[i], x))) }
+      for (const [i, y] of r.entries()) {
+        const x = g[i]; soTrang++; if (y.ma !== 200) { if ([0, 429, 503].includes(y.ma)) { hong++; if (x.trong < 9) hang.push({ ...x, trong: x.trong + 9 }); if (y.ma && !cham) { cham = true; await ngu(12) } } else if (y.ma === 403) hong++; continue }          // web kêu chậm lại thì chậm lại, hỏng thì để cuối hàng thử thêm một lần
+        hong = 0; const ds = thanhPhim(y.the), n = them(ds), im = n ? 0 : x.trong % 9 + 1; if (ds.length > 2) xepHang(y.muc); const b = y.ke && bam(gon(y.ke)); if (b && ds.length && im < 2 && !da.has(b)) { da.add(b); hang.unshift({ u: y.ke, tr: x.tr + 1, trong: im }) }
+      }
+      ve1(); if (Date.now() - luc > Math.max(2, Math.min(8, D.ds.length / 900)) * 1000) await cat()
     }
-    return true
+    for (const b of bay) b.d?.bo(); d?.bo(); await cat(!hang.length || D.ds.length >= NHIEU || soTrang >= 1500)
   }
-  const trangSau = (d, u) => { const a = d.querySelector('a[rel~=next],link[rel=next],a.next,.next a,a.nextpostslink,.pagination .active + * a'); return a && nguyen(a, u)?.href }
-  new IntersectionObserver(async v => { if (!v[0].isIntersecting || !sau || sanhHop.hidden) return; const u = sau, l = luot; sau = null; try { const d = await lay(u); if (l === luot) { themThe(theTu(d, u)); const k = trangSau(d, u); sau = k && k !== u ? k : null } } catch { } }, { root: sanhHop, rootMargin: '900px' }).observe(day)
-  function veDangXem() {
-    const m = Object.entries(xem).filter(([, x]) => x.link?.startsWith(O + '/') && x.bia).sort((a, b) => b[1].luc - a[1].luc).slice(0, 8)
-    luoiXem.replaceChildren(...m.map(([, x]) => { const v = x.vt?.[x.tap]; return theDom(x, () => moThe({ ten: x.ten, bia: x.bia, link: x.link, tap: x.tap }), x.tap ? 'Tập ' + x.tap : '', v ? Math.min(100, v[0] / v[1] * 100) : 0) })); khuXem.hidden = !m.length
-  }
-  async function moSanh(u = O + '/', d) {
-    const l = ++luot; ghiNho(); boKhung(nay); boKhung(ke); nay = ke = null; clearTimeout(henLau); tap.hidden = true; chieuHop.hidden = true; sanhHop.hidden = false; document.title = tenSanh.textContent = location.hostname.replace(/^(www|m)\./, ''); try { history.replaceState(null, '', u) } catch { }
-    veDangXem(); if (sanhU === u && ds.length) return; sanhU = u; sanhXong = false; themThe([], true); trong.textContent = 'Đang lấy danh sách phim'
-    try { d = d || await lay(u); if (l !== luot) return; const t = theTu(d, u); themThe(t, true); if (!await dsDu(new Set(t.map(c => gonLink(c.link))), l)) sau = trangSau(d, u) } catch (e) { if (loiMo(e)) return }
-    sanhXong = true; if (l === luot) { loc(); if (!ds.length) trong.textContent = 'Em không thấy phim nào trong trang này.' }
-  }
-  function loiMo(e) { if (!e.xacMinh) return false; sessionStorage.rapTay = 1; location.reload(); return true }
 
   /* ---------- mở một phim ---------- */
-  function vaoPhim(p, n) {
-    phim = p; phim.khoa = doc(p.so.length ? p.ban[0].tap.values().next().value : p.link).khoa; const m = xem[phim.khoa]
-    if (!n && m?.tap && p.so.includes(m.tap)) n = m.tap; if (n && !p.so.includes(n)) n = 0; chieu(n || p.so[0] || 0)
+  const conMoi = m => !!m && (m.tap.size > 0 || Date.now() - m.luc < 36e5)          // hôm qua mới có một tập thì đọc lại, biết đâu nay thành phim bộ
+  /** phim lẻ thì chiếu luôn, phim nhiều tập thì mở trang phim cho người xem chọn ghế */
+  function vaoPhim(p, n) { if (!p.so.length) return vaoXem(p, 0); if (n && p.co.has(n)) return vaoXem(p, n); moPhim(p) }
+  /** bấm một tấm bìa trong sảnh */
+  async function moThe(c) {
+    huyDoc(); const l = luot, san = { ten: c.ten, bia: c.bia, goc: c.link }, m = await layNho(c.link); if (l !== luot) return; if (conMoi(m)) return vaoPhim(dungPhim({ ...m, ten: c.ten || m.ten, bia: c.bia || m.bia })); if (D?.bo === 0) return vaoXem(thanhMot({ xem: c.link }, san, c.link), 0)
+    hienCho(san, 'Đang tìm các tập'); const d = docDang = moDoc(c.link)
+    try { const x = nhin(d, await d.xin('doc', { k: 'phim' }, 50)), p = await docPhim(c.link, san, x); if (l !== luot) return; luuNho(p); nhoBo(p); vaoPhim(p) } catch (e) { if (l === luot) loiMo(e, () => moThe(c)) } finally { d.bo(); if (docDang === d) docDang = null }
   }
-  async function moLink(u, d, san = {}) {
-    const l = ++luot; phim = { ten: san.ten || '', bia: san.bia || '', so: [], ban: [] }; sanhHop.hidden = true; chieuHop.hidden = false; tenPhim.textContent = phim.ten; tenTap.textContent = ''; keo.value = 0; thoiGian.textContent = ''; hienCho('Đang tìm các tập')
+  /** ba phim liền không có tập nào thì trang này toàn phim lẻ: lần sau chạm là chiếu luôn, khỏi đọc trước */
+  function nhoBo(p) { if (!D || D.bo === 1) return; if (p.so.length) D.bo = 1; else if ((D.le = (D.le || 0) + 1) > 2) D.bo = 0; D.dat = 1 }
+  /** bấm một phim đang xem dở */
+  async function moXem(x) { const g = x.goc || x.link, m = await layNho(g); if (conMoi(m)) return vaoPhim(dungPhim({ ...m, ten: x.ten, bia: x.bia || m.bia, mau: x.mau })); if (x.goc) return moThe({ ten: x.ten, bia: x.bia, link: x.goc }); vaoTapLink(x.link, x.tap, x) }
+  /** có link của đúng một tập: chiếu tập đó liền, danh sách tập đọc ngay trong khung đang chiếu */
+  async function vaoTapLink(u, n, san) {
+    const o = docLink(u), k = san.khoa || o.khoa, c = xem[k]; san = { ...san, ten: san.ten || c?.ten || '', bia: san.bia || c?.bia || '', goc: san.goc || c?.goc || '', mau: san.mau || c?.mau }; const m = san.goc && await layNho(san.goc)
+    if (m) { const p = dungPhim({ ...m, ten: san.ten || m.ten, bia: san.bia || m.bia, mau: san.mau }); if (p.co.has(n) || !p.so.length) return vaoXem(p, p.so.length ? n : 0) }
+    const p = { goc: san.goc, ten: san.ten || o.ten, tenDoan: san.ten && !san.doan ? 0 : 1, bia: san.bia, mau: san.mau, loi: c?.loi || '', xem: n ? '' : u, tap: new Map(n ? [[n, u]] : []), tm: new Map(), vip: [], luc: Date.now(), chuaDoc: 1 }; dungPhim(p); p.khoa = k; vaoXem(p, n)
+  }
+  async function moLink(u, san) {
+    const l = ++luot, n = san.goc && gon(san.goc) === gon(u) ? 0 : san.tap || docLink(u).tap; if (san.trang || laNha(u)) { hienCho({ ten: san.ten || tenTrang(), bia: '' }, san.tim ? 'Đang tìm trong trang' : 'Đang vào trang'); return moSanh(san.tim) }
+    if (n) return vaoTapLink(u, n, san); await napDs(); const g = san.goc || u, m = await layNho(g); if (l !== luot) return; if (conMoi(m)) return vaoPhim(dungPhim({ ...m, ten: san.ten || m.ten, bia: san.bia || m.bia, mau: san.mau }))
+    hienCho(san, san.ten ? 'Đang tìm các tập' : 'Đang đọc trang'); const d = docDang = moDoc(u); let giu = false
     try {
-      d = d || await lay(u); let p = phimTu(d, u), noi = u
-      if (!p) { const the = theTu(d, u), x = new URL(u).pathname !== '/' && nutXem(d, u); if (x) { const d2 = await lay(x); p = phimTu(d2, x); if (p) { d = d2; noi = x } else p = { ten: tenTrang(d), bia: biaTrang(d, u), link: x, so: [], ban: [] } } else if (!san.ten && the.length > 5) return moSanh(u, d); else p = { ten: tenTrang(d), bia: biaTrang(d, u), link: u, so: [], ban: [] } }
-      p.ten = san.ten || p.ten; p.bia = san.bia || p.bia; await nhanBan(p, d, noi); if (l === luot) vaoPhim(p, san.tap || doc(u).tap)
-    } catch (e) { if (l === luot && !loiMo(e)) hienCho('Chưa vào được trang này. Xem lại mạng rồi thử lại.', [nutChu('Thử lại', () => moLink(u, null, san), true), nutGoc()]) }
+      const x = nhin(d, await d.xin('doc', { k: san.goc ? 'phim' : 'link' }, 50)); if (l !== luot) return
+      if (!san.goc && x.tap.length < 2 && !x.ban.length && laDs(u, x.the.length, x.choi, x.nut)) { giu = true; docDang = null; return moSanh('', d, x) }
+      const p = await docPhim(u, san, x); if (l !== luot) return; luuNho(p); vaoPhim(p)
+    } catch (e) { if (l === luot) loiMo(e, () => moLink(u, san)) } finally { if (!giu) d.bo(); if (docDang === d) docDang = null }
   }
-  const moThe = c => moLink(c.link, null, c)
-
-  const cu = await kho.get(['xem', 'to', 'trang']); xem = cu.xem || {}; datTo(cu.to ?? 1)
-  kho.set({ trang: { ...cu.trang, [O]: Date.now() } })
-  moLink(location.href.replace(/#.*$/, ''), dDau)
+  if (!trang[O]) nhoTrang(); moLink(DAU, vao)
 })()

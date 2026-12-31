@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rạp</title>
-<meta name="description" content="Dán link phim là coi, Rạp nhớ tập đang xem và tự qua tập kế.">
+<meta name="description" content="Dán link phim là xem được, Rạp nhớ tập đang xem và tự qua tập kế.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#07080b">
+<meta name="theme-color" content="#07090c">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' blob: https:; connect-src 'self' https://www.youtube.com https://vimeo.com; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com https://geo.dailymotion.com https://drive.google.com; base-uri 'none'; form-action 'self'">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Rạp">
-<meta property="og:description" content="Dán link phim là coi, Rạp nhớ tập đang xem và tự qua tập kế.">
+<meta property="og:description" content="Dán link phim là xem được, Rạp nhớ tập đang xem và tự qua tập kế.">
 <meta property="og:url" content="https://tranvubber-dot.github.io/rp-tq33lrmx/">
 <meta property="og:image" content="https://tranvubber-dot.github.io/rp-tq33lrmx/xem-truoc.jpg">
 <meta property="og:image:width" content="1200">
@@ -24,46 +24,34 @@
 <meta name="apple-mobile-web-app-title" content="Rạp">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preload" href="chu/hep-900.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="chu/archivo-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="chung.js">
+<link rel="stylesheet" href="chung.css">
 <link rel="stylesheet" href="rap.css">
 <script type="module" src="rap.js"></script>
 </head>
-<body>
-<svg width="0" height="0" aria-hidden="true" style="position:absolute">
-  <symbol id="i-phat" viewBox="0 0 24 24"><path d="M7.2 4.6v14.8a1.2 1.2 0 0 0 1.8 1l12-7.4a1.2 1.2 0 0 0 0-2l-12-7.4a1.2 1.2 0 0 0-1.8 1z" fill="currentColor"/></symbol>
-  <symbol id="i-ke" viewBox="0 0 24 24"><path d="M4.5 5.6v12.8a1 1 0 0 0 1.5.9l9.6-6.4a1 1 0 0 0 0-1.8L6 4.7a1 1 0 0 0-1.5.9zM17.4 5h2.4v14h-2.4z" fill="currentColor"/></symbol>
-  <symbol id="i-tim" viewBox="0 0 24 24"><path d="M12 20.3 4.6 13a4.9 4.9 0 0 1 0-7 4.8 4.8 0 0 1 6.8 0l.6.6.6-.6a4.8 4.8 0 0 1 6.8 0 4.9 4.9 0 0 1 0 7z" fill="var(--ruot, none)" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
-  <symbol id="i-gui" viewBox="0 0 24 24"><path d="M12 15V4m0 0L8 8m4-4 4 4M6 12v6.5A1.5 1.5 0 0 0 7.500 20h9a1.500 1.500 0 0 0 1.500-1.500V12" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-sua" viewBox="0 0 24 24"><path d="m5 19 .9-3.900L16.600 4.400a1.700 1.700 0 0 1 2.400 0l.6.6a1.700 1.700 0 0 1 0 2.400L8.900 18.100z" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linejoin="round"/></symbol>
-  <symbol id="i-dan" viewBox="0 0 24 24"><path d="M9 4.500h6v3H9zM15 6h2.500A1.500 1.500 0 0 1 19 7.500v11a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 5 18.500v-11A1.500 1.500 0 0 1 6.500 6H9" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linejoin="round"/></symbol>
-  <symbol id="i-them" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></symbol>
-</svg>
-
-<main>
-  <section id="phong" class="phong tat">
-    <div class="tran" aria-hidden="true"></div>
-    <div id="man" class="man"></div>
-    <div class="san" aria-hidden="true"></div>
-    <div id="ghe" class="ghe-ngoi" role="group" aria-label="Chọn tập"></div>
-    <div id="nut-ghe" class="nut-ghe"></div>
-    <div id="duoi" class="duoi"></div>
-  </section>
-  <section id="ke" class="ke" aria-labelledby="ke-ten" hidden>
-    <h2 id="ke-ten">Kệ phim</h2>
-    <div id="ke-phim" class="ke-phim"></div>
-  </section>
-  <section id="trang" class="ke" aria-labelledby="trang-ten" hidden>
-    <h2 id="trang-ten">Trang phim đã mở</h2>
-    <div id="ds-trang" class="ds-trang"></div>
-  </section>
-  <footer id="chan" class="chan"></footer>
-</main>
-
-<form id="dan" class="dan" autocomplete="off">
-  <label class="an" for="o-link">Link phim</label>
-  <input id="o-link" name="link" type="text" inputmode="url" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Dán link phim">
-  <button id="nut-dan" type="submit" aria-label="Dán link vừa chép"><svg><use href="#i-dan"/></svg></button>
-</form>
+<body class="rap">
+<div id="nha">
+  <div id="nen"></div>
+  <header id="dau">
+    <a class="hieu" href="./"><img src="icon-192.png" alt="" width="36" height="36"><b>Rạp</b></a>
+    <form id="dan" class="o-tim kinh" role="search" autocomplete="off">
+      <label class="an" for="o-link">Tìm phim hoặc dán link</label>
+      <input id="o-link" name="link" type="text" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Tìm phim hoặc dán link">
+      <button id="nut-dan" type="submit" aria-label="Dán link vừa chép"></button>
+    </form>
+  </header>
+  <main>
+    <section id="bang"></section>
+    <section id="do" class="hang-phim" aria-labelledby="do-ten" hidden><h2 id="do-ten">Đang xem</h2><div class="hang-ngang"></div></section>
+    <section id="thich" class="hang-phim" aria-labelledby="thich-ten" hidden><h2 id="thich-ten">Phim thích</h2><div class="hang-ngang"></div></section>
+    <section id="kho" aria-label="Phim của từng trang" hidden><div id="dai" class="dai"></div><div class="dau-luoi"><span id="so-phim"></span><span class="gian"></span><button type="button" id="xep"></button><button type="button" id="them-trang" aria-label="Thêm việc với trang này"></button></div><div id="luoi"></div></section>
+    <section id="tim" aria-live="polite" hidden></section>
+  </main>
+  <footer id="chan"></footer>
+</div>
+<div id="tang-phim" class="tang" hidden></div>
+<div id="tang-may" class="tang" hidden></div>
+<div id="tang-cho" class="tang"></div>
 
 <dialog id="sua" class="hop" aria-labelledby="sua-ten">
   <form method="dialog">
@@ -72,16 +60,16 @@
     <input id="s-ten" type="text" maxlength="90" autocomplete="off">
     <label for="s-so">Phim có bao nhiêu tập</label>
     <input id="s-so" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Chưa biết thì để trống">
-    <div class="hang-nut"><button type="button" id="s-xoa" class="nut do">Xoá khỏi kệ</button><button type="submit" value="luu" class="nut chinh">Lưu</button></div>
+    <div class="hang-nut"><button type="button" id="s-xoa" class="phu-nut bo">Xoá phim này</button><button type="submit" value="luu" class="chinh">Lưu</button></div>
   </form>
 </dialog>
 
 <dialog id="nhan" class="hop" aria-labelledby="nhan-ten">
   <form method="dialog">
     <h2 id="nhan-ten">Thêm phim này?</h2>
-    <div id="nhan-bia" class="bia"></div>
+    <div id="nhan-bia"></div>
     <p id="nhan-chu"></p>
-    <div class="hang-nut"><button type="submit" value="" class="nut">Bỏ qua</button><button type="submit" value="them" class="nut chinh" autofocus>Thêm vào kệ</button></div>
+    <div class="hang-nut"><button type="submit" value="" class="phu-nut">Bỏ qua</button><button type="submit" value="them" class="chinh" autofocus>Thêm phim</button></div>
   </form>
 </dialog>
 
@@ -89,28 +77,28 @@
   <form method="dialog">
     <h2 id="cai-ten">Cài tiện ích Rạp</h2>
     <p id="cai-chu"></p>
-    <p id="cai-chua" class="chua" hidden>Chưa thấy tiện ích. Xem lại công tắc ở bước 2 và tệp ở bước 3.</p>
+    <p id="cai-chua" class="chua-thay" hidden>Chưa thấy tiện ích. Xem lại công tắc ở bước 2 và tệp ở bước 3.</p>
     <ol class="buoc">
       <li>
-        <svg viewBox="0 0 120 74" aria-hidden="true"><rect x="1" y="1" width="118" height="72" rx="9" fill="#0a0c10" stroke="#343b47" stroke-width="1.5"/><g transform="translate(48.5 9)"><path d="M0 3.5A3.5 3.5 0 0 1 3.5 0H15l8 8v19.5a3.5 3.5 0 0 1-3.5 3.5h-16A3.5 3.5 0 0 1 0 27.5z" fill="#e9edf2"/><path d="M15 0v5.5A2.5 2.5 0 0 0 17.5 8H23z" fill="#b4bfce"/><path d="M8 3h3v3H8zm3 3h3v3h-3zM8 9h3v3H8zm3 3h3v3h-3zM8 15h3v3H8z" fill="#8793a5"/><rect x="7.5" y="19" width="7" height="7" rx="1.6" fill="#8793a5"/></g><path d="M60 44v13m0 0-5.500-5.500M60 57l5.500-5.500M42 55v6a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4v-6" fill="none" stroke="var(--nhan)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <div><a class="nut chinh" href="rap-tien-ich.zip" download>Tải tiện ích</a></div>
+        <svg viewBox="0 0 120 74" aria-hidden="true"><rect x="1" y="1" width="118" height="72" rx="9" fill="#0a0c10" stroke="#343b47" stroke-width="1.5"/><g transform="translate(48.5 9)"><path d="M0 3.5A3.5 3.5 0 0 1 3.5 0H15l8 8v19.5a3.5 3.5 0 0 1-3.5 3.5h-16A3.5 3.5 0 0 1 0 27.5z" fill="#e9edf2"/><path d="M15 0v5.5A2.5 2.5 0 0 0 17.5 8H23z" fill="#b4bfce"/><path d="M8 3h3v3H8zm3 3h3v3h-3zM8 9h3v3H8zm3 3h3v3h-3zM8 15h3v3H8z" fill="#8793a5"/><rect x="7.5" y="19" width="7" height="7" rx="1.6" fill="#8793a5"/></g><path d="M60 44v13m0 0-5.500-5.500M60 57l5.500-5.500M42 55v6a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4v-6" fill="none" stroke="var(--den)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><a class="chinh" href="rap-tien-ich.zip" download>Tải tiện ích</a></div>
       </li>
       <li>
-        <svg viewBox="0 0 120 74" aria-hidden="true"><rect x="1" y="1" width="118" height="72" rx="9" fill="#0a0c10" stroke="#343b47" stroke-width="1.5"/><path d="M1.5 18H118.5" stroke="#343b47" stroke-width="1.5"/><g fill="#4a5362"><circle cx="10" cy="9.5" r="2.3"/><circle cx="18" cy="9.5" r="2.3"/><circle cx="26" cy="9.5" r="2.3"/></g><rect x="35" y="5" width="77" height="9" rx="4.5" fill="#1c212a"/><g fill="#262d38"><rect x="10" y="26" width="38" height="5" rx="2.5"/><rect x="10" y="40" width="28" height="22" rx="4"/><rect x="44" y="40" width="28" height="22" rx="4"/></g><rect x="86" y="22" width="26" height="14" rx="7" fill="var(--nhan)"/><circle cx="105" cy="29" r="5" fill="#fff"/><path d="m99 41 1.800 14.500 3.700-4 5.200.4z" fill="#fff" stroke="#0a0c10" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <svg viewBox="0 0 120 74" aria-hidden="true"><rect x="1" y="1" width="118" height="72" rx="9" fill="#0a0c10" stroke="#343b47" stroke-width="1.5"/><path d="M1.5 18H118.5" stroke="#343b47" stroke-width="1.5"/><g fill="#4a5362"><circle cx="10" cy="9.5" r="2.3"/><circle cx="18" cy="9.5" r="2.3"/><circle cx="26" cy="9.5" r="2.3"/></g><rect x="35" y="5" width="77" height="9" rx="4.5" fill="#1c212a"/><g fill="#262d38"><rect x="10" y="26" width="38" height="5" rx="2.5"/><rect x="10" y="40" width="28" height="22" rx="4"/><rect x="44" y="40" width="28" height="22" rx="4"/></g><rect x="86" y="22" width="26" height="14" rx="7" fill="var(--den)"/><circle cx="105" cy="29" r="5" fill="#fff"/><path d="m99 41 1.800 14.500 3.700-4 5.200.4z" fill="#fff" stroke="#0a0c10" stroke-width="1.5" stroke-linejoin="round"/></svg>
         <div>Mở thẻ mới, dán <button type="button" id="chep-dc" class="ma"></button> rồi bật công tắc <b>Chế độ dành cho nhà phát triển</b> ở góc trên. Cứ để bật.</div>
       </li>
       <li>
-        <svg viewBox="0 0 120 74" aria-hidden="true"><rect x="1" y="1" width="118" height="72" rx="9" fill="#0a0c10" stroke="#343b47" stroke-width="1.5"/><path d="M1.5 18H118.5" stroke="#343b47" stroke-width="1.5"/><g fill="#4a5362"><circle cx="10" cy="9.5" r="2.3"/><circle cx="18" cy="9.5" r="2.3"/><circle cx="26" cy="9.5" r="2.3"/></g><rect x="35" y="5" width="77" height="9" rx="4.5" fill="#1c212a"/><rect x="22" y="25" width="76" height="41" rx="7" fill="rgb(61 232 135 / .08)" stroke="var(--nhan)" stroke-width="2" stroke-dasharray="5 4"/><g transform="translate(47 30) rotate(-7 12 15)"><path d="M0 3.5A3.5 3.5 0 0 1 3.5 0H15l8 8v19.5a3.5 3.5 0 0 1-3.5 3.5h-16A3.5 3.5 0 0 1 0 27.5z" fill="#e9edf2"/><path d="M15 0v5.5A2.5 2.5 0 0 0 17.5 8H23z" fill="#b4bfce"/><path d="M8 3h3v3H8zm3 3h3v3h-3zM8 9h3v3H8zm3 3h3v3h-3zM8 15h3v3H8z" fill="#8793a5"/><rect x="7.5" y="19" width="7" height="7" rx="1.6" fill="#8793a5"/></g><path d="m72 48 3.500 15 3.900-4.800 6.100-.3z" fill="#fff" stroke="#0a0c10" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <svg viewBox="0 0 120 74" aria-hidden="true"><rect x="1" y="1" width="118" height="72" rx="9" fill="#0a0c10" stroke="#343b47" stroke-width="1.5"/><path d="M1.5 18H118.5" stroke="#343b47" stroke-width="1.5"/><g fill="#4a5362"><circle cx="10" cy="9.5" r="2.3"/><circle cx="18" cy="9.5" r="2.3"/><circle cx="26" cy="9.5" r="2.3"/></g><rect x="35" y="5" width="77" height="9" rx="4.5" fill="#1c212a"/><rect x="22" y="25" width="76" height="41" rx="7" fill="rgb(199 219 255 / .08)" stroke="var(--den)" stroke-width="2" stroke-dasharray="5 4"/><g transform="translate(47 30) rotate(-7 12 15)"><path d="M0 3.5A3.5 3.5 0 0 1 3.5 0H15l8 8v19.5a3.5 3.5 0 0 1-3.5 3.5h-16A3.5 3.5 0 0 1 0 27.5z" fill="#e9edf2"/><path d="M15 0v5.5A2.5 2.5 0 0 0 17.5 8H23z" fill="#b4bfce"/><path d="M8 3h3v3H8zm3 3h3v3h-3zM8 9h3v3H8zm3 3h3v3h-3zM8 15h3v3H8z" fill="#8793a5"/><rect x="7.5" y="19" width="7" height="7" rx="1.6" fill="#8793a5"/></g><path d="m72 48 3.500 15 3.900-4.800 6.100-.3z" fill="#fff" stroke="#0a0c10" stroke-width="1.5" stroke-linejoin="round"/></svg>
         <div>Kéo tệp vừa tải thả vào trang đó. Xong là phim tự chiếu ở đây.</div>
       </li>
     </ol>
     <details class="nho"><summary>Thả tệp mà không ăn</summary><p>Bấm đúp tệp để giải nén, bấm Tải tiện ích đã giải nén ở trang đó rồi chọn thư mục vừa giải nén.</p></details>
     <details class="nho"><summary>Tiện ích đọc được những gì</summary><p>Trình duyệt sẽ ghi là mọi trang, vì phim có thể nằm ở trang bất kỳ. Nó chỉ chạy trong thẻ mở từ Rạp hoặc khi bạn bấm nút Rạp, không gửi gì đi đâu.</p></details>
-    <div class="hang-nut"><button type="submit" class="nut">Để sau</button><button type="button" id="cai-xong" class="nut">Đã cài xong</button><button type="button" id="cai-chep" class="nut chinh">Chép link Rạp</button><button type="button" id="cai-gui" class="nut chinh">Gửi sang máy tính</button></div>
+    <div class="hang-nut"><button type="submit" class="phu-nut">Để sau</button><button type="button" id="cai-xong" class="phu-nut">Đã cài xong</button><button type="button" id="cai-chep" class="chinh">Chép link Rạp</button><button type="button" id="cai-gui" class="chinh">Gửi sang máy tính</button></div>
   </form>
 </dialog>
 
-<p id="bao" class="bao" role="status"></p>
+<div id="bao" class="bao" role="status" popover="manual"></div>
 <noscript>Rạp cần bật JavaScript.</noscript>
 </body>
 </html>

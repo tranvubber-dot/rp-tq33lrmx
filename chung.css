@@ -1,0 +1,255 @@
+/* Bộ chuẩn dùng chung cho trang Rạp và phòng chiếu của tiện ích, lấy đúng số của app iPhone (Chuan.swift):
+   một lề, năm cỡ chữ, sáu khoảng cách, ba độ bo. Không có màu nhấn cố định: đèn (--den) lấy từ bìa của phim đang bày, nút chính luôn trắng */
+.rap {
+  --nen: #07090c; --tam: #14171f; --vien: rgb(255 255 255 / .1); --phu: #99a3b5; --nut: #f5f7fb; --tren: #080a0e; --den: #c7dbff; --tim: #ff4d64;
+  --sat: 4px; --nho: 8px; --vua: 12px; --kho: 18px; --to: 28px; --xa: 44px; --le: clamp(18px, 4vw, 60px);
+  --bo-nho: 8px; --bo: 14px; --bo-to: 28px;
+  --cong: cubic-bezier(.2, .72, .25, 1); --lo: linear(0, .11 6%, .44 15%, .79 26%, .98 37%, 1.05 48%, 1.045 58%, 1.01 76%, 1);
+  color-scheme: dark; color: #fff; background: var(--nen); transition: --den .7s ease-in-out;
+  font: 400 16px/1.45 system-ui, -apple-system, "SF Pro Text", "Segoe UI Variable", "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+}
+.rap *, .rap *::before, .rap *::after { box-sizing: border-box }
+.rap :where(h1, h2, h3, p, ol, ul, button, input) { margin: 0; padding: 0 }
+.rap :where(button, input) { font: inherit; color: inherit; background: none; border: 0; border-radius: 0 }
+.rap button { cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none }
+.rap [hidden] { display: none !important }
+.rap svg { display: block; flex: none; width: 22px; height: 22px; fill: currentColor }
+.rap svg.net { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.rap :focus-visible { outline: 2.5px solid #fff; outline-offset: 3px }
+.rap .an { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.rap h2 { font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -.018em }
+.rap h2 small { margin-left: 8px; font-size: 16px; font-weight: 500; letter-spacing: 0; color: var(--phu); font-variant-numeric: tabular-nums }
+.phu { color: var(--phu) }
+
+/* kính thật: mờ hậu cảnh, mép trên bắt sáng */
+.kinh { position: relative; background: rgb(22 26 34 / .5); -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7); box-shadow: 0 8px 30px rgb(0 0 0 / .28) }
+.kinh::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: linear-gradient(170deg, rgb(255 255 255 / .36), rgb(255 255 255 / .07) 38%, rgb(255 255 255 / .05) 70%, rgb(255 255 255 / .18)); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none }
+
+/* nút. Mỗi màn một nút trắng */
+.chinh, .phu-nut { display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 52px; padding: 0 24px; border-radius: 26px; font-weight: 600; white-space: nowrap; text-decoration: none; transition: scale .32s var(--cong), background .2s, filter .2s }
+.chinh { position: relative; overflow: hidden; background: var(--nut); color: var(--tren) }
+.chinh svg { width: 19px; height: 19px }
+.chinh small { font-size: 14px; font-weight: 500; opacity: .62; margin-left: 6px }
+.chinh i { position: absolute; left: 0; bottom: 0; height: 4px; background: color-mix(in oklab, var(--den), #000 42%) }
+.chinh.day { width: 100%; height: 60px; border-radius: 30px; justify-content: flex-start }
+.chinh.day small { margin-left: auto }
+.tron { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; transition: scale .32s var(--cong), background .2s }
+.tron.be { width: 46px; height: 46px }
+.tron[aria-pressed=true] svg { color: var(--tim); fill: var(--tim); stroke: var(--tim) }
+.rap a.phu-nut { color: inherit }
+.rap :is(.chinh, .phu-nut, .tron):active { scale: .955 }
+@media (hover: hover) { .rap .chinh:hover { background: #fff } .rap .kinh:is(.tron, .phu-nut):hover { background: rgb(66 74 92 / .62) } }
+.rap :is(.tron, .chinh, .phu-nut):disabled { opacity: .35; cursor: default }
+
+/* hàng chọn: một miếng kính trượt giữa các mục */
+.chon-mot { display: inline-flex; position: relative; padding: 4px; border-radius: 22px; background: rgb(255 255 255 / .07) }
+.chon-mot button { position: relative; z-index: 1; height: 36px; padding: 0 16px; border-radius: 18px; font-size: 15px; font-weight: 600; color: var(--phu); transition: color .3s }
+.chon-mot button[aria-pressed=true] { color: #fff }
+.chon-mot .mieng { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 0; border-radius: 18px; background: rgb(255 255 255 / .15); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .2); transition: translate .46s var(--lo), width .46s var(--lo) }
+
+/* bìa phim: nghiêng theo chuột như cầm tấm bìa trong tay */
+.bia { position: relative; display: block; aspect-ratio: 2 / 3; border-radius: var(--bo); overflow: hidden; background: var(--tam); container-type: size }
+.bia > :is(img, svg) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.bia > b { position: absolute; inset: auto 7cqw 7cqw; font: 900 var(--co, 15cqw)/1.12 "Archivo Hep", "Arial Narrow", system-ui, sans-serif; text-transform: uppercase; word-spacing: .05em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; overflow-wrap: anywhere; padding-top: .22em }          /* chừa chỗ cho dấu của Ế, Ể, Ố ở dòng đầu, không thì bị xén */
+.bia > u { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 4px; border-radius: 2px; background: rgb(0 0 0 / .5); overflow: hidden }
+.bia > u i { display: block; height: 100%; border-radius: 2px; background: #fff }
+.bia::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .09) }
+
+.luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(168px, 29vw), 1fr)); gap: 26px 18px }
+.the { display: block; min-width: 0; text-align: left; align-self: start }
+.the .bia { transform: perspective(760px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--rs, 1)); transition: transform .42s var(--cong), box-shadow .42s var(--cong) }
+.the .bia::before { content: ""; position: absolute; z-index: 1; inset: 0; background: radial-gradient(circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / .34), transparent 52%); opacity: 0; transition: opacity .42s; pointer-events: none }
+.the.cam { z-index: 2; position: relative }
+.the.cam .bia { --rs: 1.06; box-shadow: 0 24px 44px -12px rgb(0 0 0 / .8); transition: transform .12s linear, box-shadow .42s var(--cong) }
+.the.cam .bia::before { opacity: 1 }
+.the:active .bia { --rs: .97 }
+.the .ten { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 10px; font-size: 15px; line-height: 1.32; font-weight: 600 }
+.the .phu { display: block; margin-top: 2px; font-size: 13px }
+
+.bia > .lot { position: absolute; inset: -14%; background: center / cover; filter: blur(16px) brightness(.62) saturate(1.3) }
+.bia > img.ngang { object-fit: contain }
+
+/* bảng chọn nhỏ */
+.bang-chon { position: fixed; inset: auto; margin: 0; border: 0; padding: 7px; min-width: 210px; width: max-content; height: auto; overflow: visible; color: #fff; border-radius: 22px; background: rgb(24 28 37 / .72); transition: opacity .2s, scale .38s var(--lo), display .25s allow-discrete, overlay .25s allow-discrete; opacity: 0; scale: .82 }
+.bang-chon:popover-open { opacity: 1; scale: 1 }
+@starting-style { .bang-chon:popover-open { opacity: 0; scale: .82 } }
+.bang-chon button { position: relative; z-index: 1; display: flex; align-items: center; gap: 13px; width: 100%; height: 48px; padding: 0 18px 0 13px; border-radius: 15px; font-weight: 500; white-space: nowrap; text-align: left }
+.bang-chon button:is(:hover, :focus-visible) { background: rgb(255 255 255 / .12); outline: 0 }
+.bang-chon .bo { color: #ff8b98 }
+
+/* sân khấu: tấm bìa tan vào ánh sáng của chính nó */
+.san-khau { position: absolute; inset: 0 0 auto; height: min(94svh, 900px); overflow: hidden; pointer-events: none; mask: linear-gradient(#000 46%, rgb(0 0 0 / .92) 56%, rgb(0 0 0 / .72) 66%, rgb(0 0 0 / .42) 77%, rgb(0 0 0 / .14) 89%, transparent) }
+.san-khau > div { position: absolute; inset: 0; opacity: 0; transition: opacity .8s var(--cong) }
+.san-khau > div.hien { opacity: 1 }
+.san-khau .mo { position: absolute; inset: -90px; background: center 24% / cover; filter: blur(58px) saturate(1.45) brightness(.62) }
+.san-khau .tranh { position: absolute; top: 0; bottom: 0; right: 0; width: 74%; mask: linear-gradient(90deg, transparent, rgb(0 0 0 / .1) 12%, rgb(0 0 0 / .5) 28%, #000 46%) }
+.san-khau .doc .tranh { right: 2%; width: min(54%, 780px); mask: linear-gradient(90deg, transparent, rgb(0 0 0 / .05) 8%, rgb(0 0 0 / .22) 18%, rgb(0 0 0 / .54) 29%, rgb(0 0 0 / .84) 40%, #000 50%, #000 80%, rgb(0 0 0 / .6) 90%, transparent) }
+.san-khau.trai .doc .tranh { right: auto; left: 0; mask: linear-gradient(90deg, #000 58%, rgb(0 0 0 / .62) 76%, rgb(0 0 0 / .16) 90%, transparent) }
+.san-khau.trai .tranh { right: auto; left: 0; mask: linear-gradient(270deg, transparent, rgb(0 0 0 / .1) 12%, rgb(0 0 0 / .5) 28%, #000 46%) }
+.san-khau .tranh :is(img, svg) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 16% }
+.san-khau::after { content: ""; position: absolute; inset: 0; background: linear-gradient(78deg, rgb(7 9 12 / .84), rgb(7 9 12 / .46) 34%, transparent 60%), linear-gradient(rgb(7 9 12 / .5), transparent 20%), linear-gradient(transparent 48%, rgb(7 9 12 / .55)) }
+.san-khau.trai::after { background: linear-gradient(rgb(7 9 12 / .55), transparent 18%), linear-gradient(transparent 44%, rgb(7 9 12 / .82) 86%), linear-gradient(90deg, transparent 34%, rgb(7 9 12 / .55)) }
+
+/* phòng ghế: màn hình cong hắt sáng xuống, mỗi tập một ghế */
+.phong-ghe { position: relative }
+.phong-ghe .manh { position: absolute; left: -4%; top: -14px; width: 108%; height: calc(100% + 30px); overflow: visible; pointer-events: none }
+.ghe-hop { position: relative; margin-top: 40px }
+.ghe-hop.qua .ghe { animation: ghe-vao .42s var(--cong) calc(var(--tre) * 1ms) backwards }
+@keyframes ghe-vao { from { opacity: 0; scale: .7 } }
+.ghe { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); rotate: var(--g); --mat: linear-gradient(rgb(255 255 255 / .18), rgb(255 255 255 / .075)); --nem: linear-gradient(#4d4d4d, #2b2b2b); color: rgb(255 255 255 / .86); transition: translate .3s var(--lo), scale .3s var(--lo) }
+.ghe::before { content: ""; position: absolute; inset: 0 1.5px 5px; border-radius: 10px 10px 5px 5px; background: var(--mat); box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), inset 0 0 0 .8px rgb(255 255 255 / .06) }
+.ghe::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 9px; border-radius: 5px; background: var(--nem) }
+.ghe b { position: absolute; inset: 0 0 7px; display: grid; place-content: center; justify-items: center; gap: 4px; font-size: 14px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums }
+.ghe b svg { width: 9px; height: 9px; opacity: .8 }
+.ghe b u { width: 22px; height: 2.5px; border-radius: 2px; background: color-mix(in srgb, currentColor 25%, transparent); overflow: hidden }
+.ghe b u i { display: block; height: 100%; background: currentColor }
+.ghe.xem { --mat: linear-gradient(color-mix(in oklab, var(--den), #07090c 46%), color-mix(in oklab, var(--den), #07090c 68%)); --nem: linear-gradient(color-mix(in oklab, var(--den), #07090c 30%), color-mix(in oklab, var(--den), #07090c 56%)); color: #fff }
+.ghe.nay { --mat: var(--nut); --nem: #ccc; color: var(--tren); z-index: 1; filter: drop-shadow(0 0 11px color-mix(in srgb, var(--den) 75%, transparent)) }
+.ghe.nay b { font-weight: 800 }
+.ghe.khac { --mat: transparent; --nem: transparent; color: rgb(255 255 255 / .5) }
+.ghe.khac::before, .ghe.khac::after { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .3) }
+.ghe.chua { --mat: rgb(255 255 255 / .03); --nem: rgb(255 255 255 / .045) }
+.trong-ghe .ghe.chua { --mat: linear-gradient(rgb(199 219 255 / calc(.15 - var(--hang) * .024)), rgb(199 219 255 / calc(.06 - var(--hang) * .009))); --nem: rgb(199 219 255 / calc(.13 - var(--hang) * .02)) }
+.trong-ghe .ghe.chua::before { box-shadow: inset 0 1px 0 rgb(199 219 255 / calc(.34 - var(--hang) * .06)) }
+.ghe.chua::before { box-shadow: none }
+.ghe s { position: absolute; z-index: 2; right: -2px; top: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--den); box-shadow: 0 0 0 2px var(--nen) }
+@media (hover: hover) { button.ghe:hover { translate: 0 -5px; z-index: 3 } }
+button.ghe:active { scale: .93 }
+.noi { position: absolute; z-index: 9; left: var(--nx); top: var(--ny); translate: -50% calc(-100% - 12px); padding: 8px 14px; border-radius: var(--bo); background: var(--nut); color: var(--tren); text-align: center; white-space: nowrap; font-weight: 600; line-height: 1.25; pointer-events: none; opacity: 0; scale: .7; transform-origin: 50% 120%; transition: opacity .16s, scale .34s var(--lo) }
+.noi.hien { opacity: 1; scale: 1 }
+.noi small { display: block; font-size: 12px; font-weight: 500; opacity: .66 }
+.so-do { display: flex; gap: 2px; margin: 16px -8px 0; overflow-x: auto; scrollbar-width: none; position: relative }
+.so-do button { position: relative; z-index: 1; flex: none; display: grid; justify-items: center; gap: 7px; padding: 10px 9px 8px; border-radius: var(--bo); font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--phu) }
+.so-do button[aria-pressed=true] { color: #fff }
+.so-do svg { width: 48px; height: 22px }
+.so-do .mieng { position: absolute; top: 0; bottom: 0; left: 0; border-radius: var(--bo); background: rgb(255 255 255 / .09); box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), inset 0 0 0 .8px rgb(255 255 255 / .1); transition: translate .46s var(--lo), width .46s var(--lo) }
+
+/* trang của một phim: bìa bên trái, phòng ghế bên phải */
+.trang-phim { position: absolute; isolation: isolate; inset: 0; overflow: hidden auto; background: var(--nen); scrollbar-width: none }
+.trang-phim .san-khau { position: fixed; height: 100% }
+.thanh-tren { position: sticky; z-index: 4; top: 0; display: flex; align-items: center; gap: 12px; height: 94px; padding: 0 var(--le); pointer-events: none }
+.thanh-tren > * { pointer-events: auto }
+.gian { flex: 1; pointer-events: none !important }
+.trang-phim .cot { position: relative; display: flex; flex-direction: column; justify-content: safe center; width: min(660px, 56%); min-height: calc(100% - 94px); margin-left: auto; padding: 0 var(--le) 40px 0 }
+.trang-phim h1 { font-size: clamp(34px, 4.1vw, 60px); line-height: 1.04; font-weight: 800; letter-spacing: -.035em; text-wrap: balance; overflow-wrap: anywhere }
+.trang-phim h1.dai { font-size: clamp(28px, 2.9vw, 42px); line-height: 1.08 }
+.trang-phim .so-tap { margin-top: 10px }
+.trang-phim .loi { margin-top: 12px; max-width: 58ch; color: rgb(255 255 255 / .74); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden }
+.trang-phim .dau-tap { margin: 24px 0 18px }
+.trang-phim .chinh { margin-top: 22px; flex: none }
+
+/* máy chiếu: nút nằm trên hình, tự ẩn */
+.may { position: absolute; isolation: isolate; inset: 0; background: #000; color: #fff; overflow: hidden }
+.may .khung, .may .lop { position: absolute; inset: 0 }
+.may .khung { isolation: isolate }
+.may .khung > * { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000 }
+.may .khung > .an-khung { opacity: 0; z-index: -1 }
+.may.nghi { cursor: none }
+.may :is(.tren, .giua, .duoi, .bong) { transition: opacity .32s var(--cong) }
+.may.nghi :is(.tren, .giua, .duoi, .bong) { opacity: 0; pointer-events: none }
+.may.nghi :is(.tren, .giua, .duoi) * { pointer-events: none }
+.may .bong { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgb(0 0 0 / .62), transparent 22%), linear-gradient(transparent 58%, rgb(0 0 0 / .84)) }
+.may .tren { position: absolute; left: var(--le); right: var(--le); top: 24px; display: flex; align-items: center; gap: 12px; pointer-events: none }
+.may .tren > * { pointer-events: auto }
+.may .gian { flex: 1; pointer-events: none }
+.may .giua { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: flex; align-items: center; gap: clamp(28px, 7vw, 96px) }
+.may .giua button { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; filter: drop-shadow(0 2px 14px rgb(0 0 0 / .5)); transition: scale .32s var(--cong) }
+.may .giua button:active { scale: .88 }
+.may .giua svg { width: 38px; height: 38px }
+.may .giua .phat { width: 92px; height: 92px }
+.may .giua .phat svg { width: 62px; height: 62px }
+.may .muoi { position: relative }
+.may .muoi::after { content: "10"; position: absolute; inset: 0; display: grid; place-items: center; padding-top: 4px; font-size: 11.5px; font-weight: 700 }
+.may .toi svg { scale: -1 1 }
+.may .duoi { position: absolute; left: var(--le); right: var(--le); bottom: 26px }
+.may .hang-ten { display: flex; align-items: flex-end; gap: 12px }
+.may .hang-ten div { flex: 1; min-width: 0 }
+.may .hang-ten strong { display: block; font-size: 26px; line-height: 1.2; font-weight: 750; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.may .hang-ten span { display: block; margin-top: 2px; font-size: 15px; color: rgb(255 255 255 / .74); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.may .hang-keo { display: flex; align-items: center; gap: 16px; margin: 12px 0 14px; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums }
+.may .hang-nut { display: flex; align-items: center; gap: 10px }
+.may .hang-nut .phu-nut { height: 46px; padding: 0 20px }
+.may .am { display: flex; align-items: center; border-radius: 23px }
+.may .am input { width: 0; opacity: 0; transition: width .32s var(--cong), opacity .2s, margin .32s var(--cong) }
+.may .am:is(:hover, :focus-within) input { width: 96px; opacity: 1; margin-right: 18px }
+.may .quay { position: absolute; left: 50%; top: 50%; width: 92px; height: 92px; margin: -46px; border-radius: 50%; border: 4px solid rgb(255 255 255 / .2); border-top-color: #fff; opacity: 0; transition: opacity .3s; pointer-events: none }
+.may.doi .quay { opacity: 1; animation: quay 1s linear infinite }
+.may.doi .giua .phat svg { opacity: 0 }
+@keyframes quay { to { rotate: 360deg } }
+.may.nhuong .lop { display: none }
+.may.nhuong :is(.giua, .duoi, .bong) { opacity: 0; pointer-events: none }
+.may.nhuong :is(.giua, .duoi) * { pointer-events: none }
+input[type=range] { appearance: none; -webkit-appearance: none; display: block; flex: 1; min-width: 0; height: 26px; cursor: pointer; --p: 0% }
+input[type=range]::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(90deg, #fff var(--p), rgb(255 255 255 / .27) var(--p)); transition: height .2s var(--cong) }
+input[type=range]::-moz-range-track { height: 5px; border-radius: 3px; background: linear-gradient(90deg, #fff var(--p), rgb(255 255 255 / .27) var(--p)) }
+input[type=range]:is(:hover, :active)::-webkit-slider-runnable-track { height: 9px; border-radius: 5px }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6.5px; border-radius: 50%; background: #fff; box-shadow: 0 1px 8px rgb(0 0 0 / .5); scale: 0; transition: scale .24s var(--lo) }
+input[type=range]:is(:hover, :active)::-webkit-slider-thumb { scale: 1; margin-top: -4.5px }
+input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: #fff }
+
+/* tấm các tập trượt vào từ mép phải, phim vẫn chạy bên cạnh */
+.tam-tap { position: absolute; z-index: 5; top: 18px; right: 18px; bottom: 18px; width: min(580px, calc(100% - 36px)); padding: 26px 30px 24px; border-radius: var(--bo-to); display: flex; flex-direction: column; gap: 18px; overflow: auto; scrollbar-width: none; background: rgb(14 17 23 / .66); transition: translate .46s var(--cong), opacity .3s, visibility 0s .46s; translate: calc(100% + 40px) 0; visibility: hidden }
+.tam-tap.hien { translate: 0 0; visibility: visible; transition: translate .46s var(--cong), opacity .3s, visibility 0s }
+.dau-tap { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px }
+
+/* chờ phim lên: tấm bìa đứng giữa phòng tối, đèn của phim hắt ra sau lưng */
+.cho { position: absolute; z-index: 3; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 28px; text-align: center; background: var(--nen); overflow: hidden; transition: opacity .5s var(--cong), visibility 0s .5s }
+.cho.tan { opacity: 0; visibility: hidden }
+.cho:not(.tan) { transition-duration: .2s, 0s; transition-delay: 0s }
+.cho > * { position: relative }
+.cho .mo { position: absolute; inset: -90px; background: center / cover; filter: blur(60px) saturate(1.4) brightness(.4) }
+.cho .bia { width: min(210px, 32vh); box-shadow: 0 34px 80px -16px rgb(0 0 0 / .8), 0 0 90px -20px var(--den); margin-bottom: 12px }
+.cho strong { font-size: clamp(26px, 3vw, 40px); line-height: 1.12; font-weight: 800; letter-spacing: -.028em; max-width: 20ch; text-wrap: balance }
+.cho p { max-width: 46ch; color: rgb(255 255 255 / .74) }
+.cho .hang-nut { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 12px }
+.chay { display: block; width: 170px; height: 3px; margin-top: 8px; border-radius: 2px; overflow: hidden; background: rgb(255 255 255 / .16) }
+.chay::before { content: ""; display: block; width: 40%; height: 100%; border-radius: 2px; background: var(--den); animation: chay 1.3s cubic-bezier(.45, 0, .55, 1) infinite alternate }
+@keyframes chay { from { transform: translateX(-20%) } to { transform: translateX(170%) } }
+
+/* dải trang phim: logo với tên, miếng kính trượt tới trang đang chọn */
+.dai { position: relative; display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 0 -10px }
+.dai button { position: relative; z-index: 1; flex: none; display: flex; align-items: center; gap: 11px; height: 50px; padding: 0 16px 0 12px; border-radius: 25px; font-weight: 600; color: rgb(255 255 255 / .72); transition: color .3s }
+.dai button[aria-pressed=true] { color: #fff }
+.dai button.cong { padding: 0 14px }
+.dai .mieng { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 25px; background: rgb(255 255 255 / .11); box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), inset 0 0 0 1px rgb(255 255 255 / .1); transition: translate .46s var(--lo), width .46s var(--lo) }
+.logo { position: relative; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; overflow: hidden; font-size: 14px; font-weight: 800; background: var(--tam); color: #fff }
+.logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #0b0d12 }
+.dau-luoi { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 18px 0 14px; color: var(--phu); font-variant-numeric: tabular-nums }
+.dau-luoi button { display: inline-flex; align-items: center; gap: 6px; height: 44px; font-weight: 500 }
+.dau-luoi button svg { width: 17px; height: 17px }
+@media (hover: hover) { .dau-luoi button:hover, .dai button:hover { color: #fff } }
+
+/* ô tìm, hàng bìa ngang, lời nhắn */
+.o-tim { display: flex; align-items: center; width: min(430px, 100%); height: 52px; border-radius: 26px }
+.o-tim input { flex: 1; min-width: 0; height: 100%; padding: 0 6px 0 22px; outline: 0; font-size: 16px }
+.o-tim input::placeholder { color: #b6bfcc; opacity: 1 }
+.o-tim button { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 26px }
+.o-tim:focus-within { box-shadow: 0 0 0 2px rgb(255 255 255 / .8), 0 8px 30px rgb(0 0 0 / .4) }
+.hang-phim { position: relative; margin-top: 30px }
+.hang-phim h2 { padding: 0 var(--le) }
+.hang-ngang { display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; padding: 16px var(--le) 18px }
+.hang-ngang .the { flex: none; width: min(168px, 31vw) }
+.goi { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding: 30px 0 60px; color: rgb(255 255 255 / .8) }
+.bao { position: fixed; inset: 26px auto auto 50%; margin: 0; border: 0; padding: 14px 20px; width: max-content; max-width: min(440px, calc(100% - 32px)); translate: -50% 0; border-radius: 20px; background: var(--nut); color: var(--tren); font-weight: 600; font-size: 15px; line-height: 1.35; opacity: 0; scale: .9; transition: opacity .25s, scale .42s var(--lo), display .3s allow-discrete, overlay .3s allow-discrete }
+.bao:popover-open { display: flex; align-items: center; gap: 16px; opacity: 1; scale: 1 }
+@starting-style { .bao:popover-open { opacity: 0; scale: .9 } }
+.bao button { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap }
+.rap .o-tim input:focus-visible { outline: 0 }
+
+@media (min-width: 761px) and (max-height: 900px) { .trang-phim .loi { -webkit-line-clamp: 2 } .trang-phim .cot { padding-bottom: 24px } }
+@media (max-width: 760px) {
+  .hang-ngang { gap: 12px }
+  .luoi { gap: 20px 12px }
+  .san-khau { height: min(74svh, 640px) }
+  .san-khau .doc .tranh, .san-khau .tranh, .san-khau.trai .doc .tranh, .san-khau.trai .tranh { left: 0; right: 0; width: 100%; mask: none }
+  .san-khau::after, .san-khau.trai::after { background: linear-gradient(rgb(7 9 12 / .6), transparent 22%), linear-gradient(transparent 42%, rgb(7 9 12 / .82) 84%) }
+  .thanh-tren { height: 76px }
+  .trang-phim .san-khau { position: absolute; height: min(66svh, 560px) }
+  .trang-phim .cot { width: 100%; padding: min(27svh, 230px) var(--le) calc(30px + env(safe-area-inset-bottom)); justify-content: flex-start }
+  .trang-phim .chinh { order: 9; position: sticky; z-index: 3; bottom: calc(14px + env(safe-area-inset-bottom)); margin-top: 26px }
+  .trang-phim .cot::after { content: ''; order: 10; flex: none; position: sticky; z-index: 2; bottom: 0; height: calc(112px + env(safe-area-inset-bottom)); margin: -96px calc(-1 * var(--le)) 0; background: linear-gradient(transparent, rgb(7 9 12 / .94) 48%); pointer-events: none }          /* ghế trôi qua dưới nút trắng thì chìm vào tối */
+  .may .giua svg { width: 34px; height: 34px } .may .giua .phat svg { width: 52px; height: 52px }
+  .tam-tap { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-height: 78%; padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); border-radius: var(--bo-to) var(--bo-to) 0 0; translate: 0 calc(100% + 20px) }
+  .may .am { display: none }
+}
+@media (prefers-reduced-motion: reduce) { .rap *, .rap *::before, .rap *::after { transition-duration: .01s !important; animation-duration: .01s !important; animation-delay: 0s !important } .chay::before { animation-duration: 3s !important } .the .bia { transform: none !important } }

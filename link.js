@@ -68,8 +68,9 @@ function trangNhung(u) {
 export function doc(chu, ten) {
   chu = String(chu || '').trim()
   let l = (/https?:\/\/[^\s<>"']+/i.exec(chu) || [])[0]
-  if (!l) { const m = /(?:^|\s)((?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<>"']*)?)/i.exec(chu); if (m) l = 'https://' + m[1] }
+  if (!l) { const m = /(?:^|\s)((?:[a-z0-9-]+\.)+[a-zà-ỹ]{2,}(?:\/[^\s<>"']*)?)/i.exec(chu); if (m) l = 'https://' + m[1] }
   if (!l) return { loi: chu ? 'Chữ này chưa phải link phim. Link bắt đầu bằng https://' : 'Chưa có link nào để dán' }
+  l = l.replace(/^(https?:\/\/)([^\/?#]+)/i, (_, a, b) => a + boDau(b))          // bàn phím tiếng Việt gõ '.ee' thành '.eê'
   let u; try { u = new URL(l.replace(/[)\].,;!”’]+$/, '')) } catch { return { loi: 'Link này bị thiếu, chép lại giúp nhé' } }
   if (!/^https?:$/.test(u.protocol) || !u.hostname) return { loi: 'Link này không mở được' }
   u.username = u.password = ''
