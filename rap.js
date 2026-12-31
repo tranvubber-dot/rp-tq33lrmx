@@ -1,7 +1,7 @@
 // Rạp, bản web. Kệ phim nằm trong máy người xem, không có máy chủ nào đứng sau.
 import { doc, linkTap, tenMien, tenTuChu } from './link.js'
 
-const BAN = '1.0'
+const BAN = '1.1'
 const $ = s => document.querySelector(s)
 const tao = (the, lop, ...con) => { const e = document.createElement(the); if (lop) e.className = lop; e.append(...con.filter(c => c != null)); return e }
 const NS = 'http://www.w3.org/2000/svg'
@@ -195,7 +195,7 @@ let moiCai = null
 function veChan() {
   const la = /iPhone|iPad/.test(navigator.userAgent), daCai = matchMedia('(display-mode: standalone)').matches || navigator.standalone, con = []
   if (moiCai) con.push(nutChu('Cài Rạp vào máy', async () => { const m = moiCai; moiCai = null; m.prompt(); await m.userChoice; veChan() }, 'nut'))
-  if (la && !daCai) con.push(tao('p', '', 'Muốn có Rạp ngoài màn hình chính thì bấm Chia sẻ, chọn Thêm vào MH chính. Nên làm trước khi dán phim, vì Rạp ngoài đó có kệ riêng.'))
+  if (la && !daCai) con.push(tao('p', '', 'Muốn có Rạp ngoài màn hình chính thì bấm Chia sẻ, Xem thêm, rồi Thêm vào Màn hình chính. Nên làm trước khi dán phim, vì Rạp ngoài đó có kệ riêng.'))
   con.push(tao('p', '', 'Kệ phim chỉ nằm trong máy này. Bản ' + BAN)); $('#chan').replaceChildren(...con)
 }
 const veDuoiHet = () => { veGhe(); veDuoi(); veKe() }
