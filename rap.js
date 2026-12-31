@@ -3,7 +3,7 @@ import { doc, linkTap, tenMien, tenTuChu } from './link.js'
 import { denTuHinh, denTuTen, SAN, RONG, CAO } from './mau.js'
 import { tao, nut, nutTron, hinh, bia, the, nghieng, luoi, sanKhau, phongGhe, trangPhim, tamTap, mayChieu, manCho, bangChon, mieng, timTen, logo, conLai, soViet, moDai, trongDai, themDai, deSo } from './chung.js'
 
-const BAN = '3.0', TIEN_ICH = '2.0'          // TIEN_ICH: số bản tiện ích đang để tải, khớp tien-ich/manifest.json
+const BAN = '3.1', TIEN_ICH = '2.1'          // TIEN_ICH: số bản tiện ích đang để tải, khớp tien-ich/manifest.json
 const $ = s => document.querySelector(s), oLink = $('#o-link'), than = document.body
 
 /* ---------- tiện ích trình duyệt ----------
@@ -27,7 +27,7 @@ function chieu(link, o, chu) { if (tienIch()) return moRap(link, o, chu); doi = 
 function moCai() {
   const h = $('#cai'), cu = tienIch() && tienIch() !== TIEN_ICH; h.dataset.loai = LOAI
   $('#cai-ten').textContent = cu ? 'Thay tiện ích bản mới' : { cai: doi ? 'Cài một lần là phim chiếu ngay' : 'Cài tiện ích Rạp', khac: 'Mở Rạp bằng Brave, Chrome hoặc Edge', dt: doi ? 'Điện thoại chưa chiếu được trang này' : 'Xem trang phim trên máy tính' }[LOAI]
-  $('#cai-chu').textContent = cu ? 'Ở trang tiện ích, bấm Xoá ở bản Rạp cũ trước, rồi làm ba bước này. Phim đang xem vẫn còn nguyên ở đây.' : {
+  $('#cai-chu').textContent = cu ? (parseFloat(tienIch()) < 2 ? 'Ở trang tiện ích, bấm Xoá ở bản Rạp cũ trước, rồi làm ba bước này.' : 'Tải tệp mới rồi thả vào trang tiện ích như lần trước là xong, không cần xoá bản cũ.') + ' Phim đang xem vẫn còn nguyên ở đây.' : {
     cai: 'Trang phim khoá không cho web khác chiếu phim của họ. Có tiện ích này thì phim chiếu ngay trong Rạp, không quảng cáo.',
     khac: 'Trình duyệt này không cài được tiện ích chiếu phim. Chép link Rạp rồi dán vào Brave, Chrome hoặc Edge, phim đang chọn vẫn còn.',
     dt: 'Trang phim khoá không cho web khác chiếu phim của họ, mà trình duyệt điện thoại không cài được tiện ích Rạp. Gửi sang máy tính là xem được.' + (/iPhone/.test(UA) ? ' Máy nào có app Rạp thì dán link vào app.' : '')

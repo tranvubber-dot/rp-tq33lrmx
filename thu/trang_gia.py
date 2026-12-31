@@ -9,7 +9,7 @@ BO = "àáảãạăằắẳẵặâầấẩẫậ=a èéẻẽẹêềếể�
 _d = {c: x.split("=")[1] for x in BO.split() for c in x.split("=")[0]}
 dang = lambda s: re.sub(r"[^a-z0-9]+", "-", "".join(_d.get(c, c) for c in s.lower())).strip("-")
 SL = [dang(t) for t in TEN]
-SO_TAP = {0: 12, 1: 5, 2: 4, 3: 0, 4: 3}          # 0: đủ thứ, 1: có mẩu quảng cáo trong ô phim, 2: bật cửa sổ với lôi đi trang khác, 3: phim lẻ, 4: tập 2 hỏng
+SO_TAP = {0: 12, 1: 5, 2: 4, 3: 0, 4: 3, 5: 4}          # 5: ba tập đầu chung một đoạn mở đầu 22 giây nằm ở ba chỗ khác nhau, tập 4 không có · 0: đủ thứ, 1: có mẩu quảng cáo trong ô phim, 2: bật cửa sổ với lôi đi trang khác, 3: phim lẻ, 4: tập 2 hỏng
 tap = lambda i: SO_TAP.get(i, 6)
 KHAC = "Sao Chỉ Có Trong Ô Tìm"          # phim này không nằm trong mục nào, phải hỏi ô tìm của trang
 @functools.lru_cache(200)
@@ -22,7 +22,18 @@ def tep(thu_muc):
     k = pathlib.Path(thu_muc); k.mkdir(parents=True, exist_ok=True); ff = shutil.which("ffmpeg") or os.path.expanduser("~/.local/bin/ffmpeg")
     for ten, nguon, dai in (("phim.mp4", "testsrc2=s=480x270:r=12", 130), ("qc.mp4", "mandelbrot=s=480x270:r=12", 8)):
         if not (k / ten).exists(): subprocess.run([ff, "-v", "error", "-y", "-f", "lavfi", "-i", nguon, "-f", "lavfi", "-i", "anullsrc=r=22050:cl=mono", "-t", str(dai), "-c:v", "libx264", "-crf", "36", "-pix_fmt", "yuv420p", "-g", "24", "-c:a", "aac", "-b:a", "16k", "-shortest", "-movflags", "+faststart", str(k / ten)], check=True)
+    for n in range(1, 5):
+        if not (k / f"bai{n}.mp4").exists(): phim_bai(k / f"bai{n}.mp4", n, ff)
     return k
+def phim_bai(ra, n, ff):
+    """140 giây toàn mảng sáng tối trôi chậm, hai giây một cảnh. Tập nào cũng có 11 cảnh mở đầu y như nhau, còn lại là cảnh riêng"""
+    import numpy as np; R, C, F = 160, 90, 12; p = subprocess.Popen([ff, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "gray", "-s", f"{R}x{C}", "-r", str(F), "-i", "-", "-f", "lavfi", "-i", "anullsrc=r=22050:cl=mono", "-shortest", "-vf", "scale=480:270", "-c:v", "libx264", "-crf", str(26 + n), "-pix_fmt", "yuv420p", "-g", "24", "-c:a", "aac", "-b:a", "16k", "-movflags", "+faststart", str(ra)], stdin=subprocess.PIPE)
+    dau = {1: 0, 2: 3, 3: 1.25}.get(n, 999); vuon = {}
+    for f in range(140 * F):
+        t = f / F; trong = dau <= t < dau + 22; c = int((t - dau) // 2) if trong else 1000 * n + int(t // 2); g = (t - dau if trong else t) % 2
+        if c not in vuon: r = np.random.default_rng(c + 7); vuon = {c: np.asarray(Image.fromarray((r.random((7, 12)) * 235 + 10).astype("uint8")).resize((R + 24, C + 14), Image.BICUBIC))}
+        x = int(g * 10); y = int(g * 6); p.stdin.write(vuon[c][y:y + C, x:x + R].tobytes())
+    p.stdin.close(); p.wait()
 the = lambda i: f'<div class="item"><a href="/phim/{SL[i]}/" title="{TEN[i]}"><img src="/bia/{i}.jpg" alt="{TEN[i]}" width="150" height="210"><h3>{TEN[i]}</h3></a></div>'
 MUC = [("Hành Động", "hanh-dong", 0), ("Tình Cảm", "tinh-cam", 1), ("Cổ Trang", "co-trang", 2)]
 CSS = "<style>body{margin:0;background:#223;color:#fff;font:15px sans-serif}.luoi{display:flex;flex-wrap:wrap;gap:12px}.item{width:150px}a{color:#9cf}.qc{height:90px;background:#a00}</style>"
@@ -39,7 +50,7 @@ def phat(i, n, b):
     if i == 4 and n == 2: return CSS + "<p>Máy chủ đang bảo trì</p>"
     loi = {1: "const chinh=v.getAttribute('src');let qc=0,xong=0;v.addEventListener('play',()=>{if(!qc&&!xong){qc=1;v.src='/qc.mp4';v.play().catch(()=>{})}});v.addEventListener('ended',()=>{if(qc&&!xong){xong=1;v.src=chinh;v.play().catch(()=>{})}});",
            2: f"addEventListener('click',()=>window.open('{T % 'qc'}/bat'));if(!sessionStorage.da){{sessionStorage.da=1;setTimeout(()=>{{try{{top.location.href='{T % 'qc'}/loi'}}catch(e){{}}}},6500)}}"}.get(i, "")
-    return f'<!doctype html><html><head><meta charset="utf-8">{CSS}</head><body><video id="v" src="/phim.mp4?{i}-{n}-{b}" width="800" height="450" playsinline></video><button class="play" style="position:absolute;left:380px;top:200px">Play</button><script>const v=document.querySelector("#v");document.querySelector(".play").onclick=()=>v.play();v.onclick=()=>v.paused?v.play():v.pause();setTimeout(()=>v.play().catch(()=>{{}}),250);{loi}</script></body></html>'
+    return f'<!doctype html><html><head><meta charset="utf-8">{CSS}</head><body><video id="v" src="/{f"bai{n}" if i == 5 else "phim"}.mp4?{i}-{n}-{b}" width="800" height="450" playsinline></video><button class="play" style="position:absolute;left:380px;top:200px">Play</button><script>const v=document.querySelector("#v");document.querySelector(".play").onclick=()=>v.play();v.onclick=()=>v.paused?v.play():v.pause();setTimeout(()=>v.play().catch(()=>{{}}),250);{loi}</script></body></html>'
 MA = """<div id=goc class=luoi></div><script>const DS=%s;let co=0;const them=()=>{const g=document.querySelector('#goc');for(const x of DS.slice(co,co+15)){const d=document.createElement('div');d.className='item';d.innerHTML=x;g.append(d)}co+=15};setTimeout(them,400);addEventListener('scroll',()=>{if(innerHeight+scrollY>document.documentElement.scrollHeight-200&&co<DS.length)setTimeout(them,300)})</script>"""
 class H(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"; K = None; DEM = {}
@@ -54,7 +65,7 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         d, _, hoi = self.path.partition("?"); h = (self.headers.get("Host") or "").split(".")[0]; H.DEM[h] = H.DEM.get(h, 0) + 1; tu = lambda x: SL.index(x) if x in SL else -1
         if m := re.fullmatch(r"/bia/(\d+)\.jpg", d): return self.ra(bia(int(m[1])), "image/jpeg", them=[("Cache-Control", "max-age=900")])
-        if d in ("/phim.mp4", "/qc.mp4"): return self.film(H.K / d[1:])
+        if re.fullmatch(r"/(?:phim|qc|bai\d)\.mp4", d): return self.film(H.K / d[1:])
         if h == "may" and (m := re.fullmatch(r"/phat/(\d+)/(\d+)/(\w+)", d)): return self.ra(phat(int(m[1]), int(m[2]), m[3]))
         if h == "qc": return self.ra(CSS + "<h1>TRANG QUẢNG CÁO</h1>")
         khoa = [("X-Frame-Options", "DENY")] if h == "khoa" else []

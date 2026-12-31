@@ -169,6 +169,10 @@ button.ghe:active { scale: .93 }
 .may .hang-keo { display: flex; align-items: center; gap: 16px; margin: 12px 0 14px; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums }
 .may .hang-nut { display: flex; align-items: center; gap: 10px }
 .may .hang-nut .phu-nut { height: 46px; padding: 0 20px }
+.may .qua-dau { position: absolute; right: var(--le); bottom: 196px; height: 48px; padding: 0 20px; transition: opacity .32s var(--cong), translate .42s var(--cong), scale .32s var(--cong), background .2s }
+.may.nghi .qua-dau { translate: 0 152px }
+.may.nghi .qua-dau:not(.vua), .may.nhuong .qua-dau { opacity: 0; pointer-events: none }
+@starting-style { .may .qua-dau { opacity: 0 } }
 .may .am { display: flex; align-items: center; border-radius: 23px }
 .may .am input { width: 0; opacity: 0; transition: width .32s var(--cong), opacity .2s, margin .32s var(--cong) }
 .may .am:is(:hover, :focus-within) input { width: 96px; opacity: 1; margin-right: 18px }

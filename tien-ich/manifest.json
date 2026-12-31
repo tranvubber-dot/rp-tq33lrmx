@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Rạp",
-  "version": "2.0",
+  "version": "2.1",
   "description": "Mở trang phim là chỉ còn phim: không quảng cáo, tự qua tập, nhớ chỗ xem dở.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAt6F1QpV/rnD1D3tk8FfQGc2jWXV0d8zpEKI0EWbJDRNekvux6F6RA9fAivYe6qCbEtOtNLK2j3Redzxd0t1gtPPpboR0waIi1YPcQvTbAns5roC5JKeS//9sRG8BKslhAD5KhlrI1PaTU4Oain2udoU+mh5T1xaFuPc9HUEhQXiEFPBjxBMR5Pq7wSaIaPDwFbBmgbHgIxRFHiM40y/JuMMMRUuruNBnke42lz3UsRADXWTCayd+xpi8DJK0q6MzGf2DYqANmZK9d3WQQnzm1ByPGTPyx5eCPT50E3PH8xRybIJL05c8EPfq4OyGmwnUd/fUy8TBOj/UMN3sxvrr3QIDAQAB",
   "minimum_chrome_version": "120",

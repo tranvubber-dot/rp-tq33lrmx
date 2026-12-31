@@ -43,7 +43,7 @@ for a, b in (
   document.addEventListener('keydown', e => { if (!window.__rapMo || e.target.closest && e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return; gui({ k: 'phim', phim: e.key }); if (/^( |Arrow.+|[kfnmp])$/.test(e.key)) { e.preventDefault(); e.stopImmediatePropagation() } }, true);
   window.addEventListener('message', e => {
     const m = e.data && e.data.__rapLenh; if (!m || e.source !== window.parent && e.source !== window.top) return; const cho = window.__rapCho;
-    if (m.ban) window.__rapBan = m.ban; if ('cho' in m) window.__rapCho = m.cho; if ('im' in m) window.__rapIm = m.im;
+    if (m.ban) window.__rapBan = m.ban; if ('cho' in m) window.__rapCho = m.cho; if ('im' in m) window.__rapIm = m.im; if ('nhin' in m) window.__rapNhin = m.nhin;
     if (m.mo && !window.__rapMo) { window.__rapMo = 1; if (goc && document.readyState !== 'loading' && window.__rapBan && !hang) xepBan(); nhip() }
     if (cho && !window.__rapCho && window.__rapTha) window.__rapTha();
     if (v) {
@@ -75,8 +75,8 @@ for m in re.findall(r"@font-face\s*{([^}]*)}", doc("rap.css")):
     chu.append([lay("font-family").strip("\"'"), lay("font-weight") or "400", base64.b64encode((G / re.search(r"url\([\"']?([^\"')]+)", m)[1]).read_bytes()).decode()])
 kieu = re.sub(r"/\*.*?\*/", "", doc("chung.css") + "\n" + doc("cong_cu/phong.css"), flags=re.S); kieu = re.sub(r"\n\s*", "\n", kieu).strip()
 p, can, _ = mo_dun("cong_cu/phong.goc.js"); p = thay(thay(p, "/*PHONG_CHU*/[]", json.dumps(chu, ensure_ascii=False)), "/*KIEU*/''", json.dumps(kieu, ensure_ascii=False))
-xep = ["mau", "link", "chung", "chu"]; assert set(can) <= set(xep), can
-(T / "phong.js").write_text(DAU + "(() => {\n" + "\n".join(f"const M_{t} = " + khoi(f"cong_cu/{t}.js" if t == "chu" else f"{t}.js") for t in xep) + "\n" + p + "\n})()\n")
+xep = ["mau", "link", "chung", "chu", "bai"]; assert set(can) <= set(xep), can
+(T / "phong.js").write_text(DAU + "(() => {\n" + "\n".join(f"const M_{t} = " + khoi(f"cong_cu/{t}.js" if t in ("chu", "bai") else f"{t}.js") for t in xep) + "\n" + p + "\n})()\n")
 shutil.copyfile(G / "mau.js", T / "mau.js")
 
 # 4. biểu tượng, soi cú pháp, tệp tải

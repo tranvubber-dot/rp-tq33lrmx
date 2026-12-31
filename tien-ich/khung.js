@@ -120,7 +120,7 @@
       const d = vc.getImageData(0, 0, 36, 32).data, g = new Float32Array(72); let nho = 999, lon = 0, a = 0, b = 0;
       for (let y = 0; y < 32; y++) for (let x = 0; x < 36; x++) { const i = (y * 36 + x) * 4; g[(y >> 2) * 9 + (x >> 2)] += (d[i] * 3 + d[i + 1] * 6 + d[i + 2]) / 160 }
       for (const x of g) { if (x < nho) nho = x; if (x > lon) lon = x }
-      vLau += performance.now() - t; vSo++; if (lon - nho < 14) return null;          // màn đen, màn trắng: không nói lên được gì
+      vLau += performance.now() - t; vSo++; if (lon - nho < 14) return {toi: 1};          // màn đen, màn trắng: không nói lên được gì
       for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const s = g[y * 9 + x] > g[y * 9 + x + 1] + 1.5 ? 1 : 0; if (y < 4) a = a * 2 + s; else b = b * 2 + s }
       return {h: a, l: b};
     } catch (_) { vHong++; return null }
@@ -140,7 +140,7 @@
   document.addEventListener('keydown', e => { if (!window.__rapMo || e.target.closest && e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return; gui({ k: 'phim', phim: e.key }); if (/^( |Arrow.+|[kfnmp])$/.test(e.key)) { e.preventDefault(); e.stopImmediatePropagation() } }, true);
   window.addEventListener('message', e => {
     const m = e.data && e.data.__rapLenh; if (!m || e.source !== window.parent && e.source !== window.top) return; const cho = window.__rapCho;
-    if (m.ban) window.__rapBan = m.ban; if ('cho' in m) window.__rapCho = m.cho; if ('im' in m) window.__rapIm = m.im;
+    if (m.ban) window.__rapBan = m.ban; if ('cho' in m) window.__rapCho = m.cho; if ('im' in m) window.__rapIm = m.im; if ('nhin' in m) window.__rapNhin = m.nhin;
     if (m.mo && !window.__rapMo) { window.__rapMo = 1; if (goc && document.readyState !== 'loading' && window.__rapBan && !hang) xepBan(); nhip() }
     if (cho && !window.__rapCho && window.__rapTha) window.__rapTha();
     if (v) {
@@ -182,7 +182,7 @@
       if (window.__rapToc && Math.abs(v.playbackRate - window.__rapToc) > 0.01) v.playbackRate = window.__rapToc;
       v.controls = false; phong(v); if (!goc) window.parent.postMessage({__rap: 'phong'}, '*');
       if (window.__rapCho) { if (v.duration > 90 && v.currentTime > 0 && (!v.paused || !daSan)) { daSan = true; v.pause(); gui({k: 'san', d: v.duration}) } return }
-      const g = v.currentTime || 0; let h = null; if (window.__rapNhin && vHong < 2 && g < 480 && !v.seeking && !v.paused && v.readyState > 1 && v.videoWidth && (g < vt || g - vt > 0.2)) { vt = g; h = van() }
+      const g = v.currentTime || 0; let h = null; if (window.__rapNhin && vHong < 2 && g < 480 && !document.hidden && !v.seeking && !v.paused && v.readyState > 1 && v.videoWidth && (g < vt || g - vt > (window.__rapNhin > 1 ? .45 : .2))) { vt = g; h = van() }          // __rapNhin 1 là nhìn mỗi giây bốn lần, 2 là hai lần
       gui({k: 'nhip', ...h, t: g, d: isFinite(v.duration) ? v.duration || 0 : 0, p: v.paused, w: v.readyState < 3 && !v.paused, e: v.ended, i: so()});
     } else if (!chay && !tay && document.readyState !== 'loading' && lan < 14 && Date.now() - lucBam > 900 && Date.now() - t0 > 500 && !(goc && xacMinh())) { lucBam = Date.now(); lan++; moc('bam' + lan); if (lan % 5 === 4) bam(); else gui({k: 'bam'}) }
   };

@@ -1,5 +1,5 @@
 """Thử hết tiện ích với trang Rạp trên trang phim giả chạy trong máy, tắt tiếng, không ra mạng.
-python thu/thu_het.py [tên nhóm…]   nhóm: sanh phim may dem quang_cao le hong khoa xac_minh nut ma hep rap"""
+python thu/thu_het.py [tên nhóm…]   nhóm: sanh phim may dem quang_cao le hong khoa xac_minh nut ma hep mo_dau nut_dau rap"""
 import sys, os, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).parent)); os.environ.setdefault("CONG", "8953")
 from may_thu import *; import may_thu, re, trang_gia as G2; from trang_gia import H as H3
 T = G2.T % "phim"; KQ = []
@@ -87,6 +87,29 @@ async def nhom_nut(c, w):          # nút Rạp trên thanh trình duyệt, ở 
 async def nhom_ma(c, w):
     t = await sanh(c, w, G2.T % "ma" + "/", 12, 30); s, x = await cho_toi(t, lambda x: "đang lấy" not in x["sanh"][1], 100, 1); dung("trang dựng bằng mã, kéo mới ra: vẫn đủ phim", x["sanh"][1].startswith("75 phim"), x["sanh"]); dung("không lỗi", not t.loi, t.loi); await t.close()
 
+async def giay(t): return max([v[1] for v in await hinh(t)] or [0])
+async def toi_giay(t, g, han=60):
+    t0 = time.time()
+    while time.time() - t0 < han:
+        if await giay(t) >= g: return True
+        await asyncio.sleep(.2)
+    return False
+async def dem_nhin(t):          # trong một giây rưỡi trang phim gửi lên mấy dấu vân hình
+    return await t.evaluate("()=>new Promise(r=>{let n=0;const f=e=>{if(e.data?.__rapTin?.h!=null)n++};addEventListener('message',f,true);setTimeout(()=>{removeEventListener('message',f,true);r(n)},1500)})")
+async def nhom_mo_dau(c, w):          # đoạn mở đầu: xem hai tập là nhớ, tập ba tự qua. Nhóm này chạy theo giây thật của phim nên mất hai phút
+    t = await mo(c, w, f"{T}/xem/{G2.SL[5]}/tap-1-vs.html"); await chieu(t); await toi_giay(t, 47); await t.keyboard.press("n"); await chieu(t); await toi_giay(t, 2); truoc = await dem_nhin(t); b = ""; t0 = time.time()
+    while time.time() - t0 < 60 and "Đã nhớ" not in b: await asyncio.sleep(.3); b = await bao(t)
+    g = await giay(t); await asyncio.sleep(.6); k = next((x for x in (await kho(w)).items() if x[0].startswith("bai:")), None); dai = k and [len(base64.b64decode(b["v"]["c"])) / 4 for b in k[1]["bai"]]; dung(f"tập hai: tới giây {g} thì nhớ được đoạn mở đầu dài {dai} giây", "từ tập sau tự qua" in b and dai and abs(dai[0] - 22) < 1.1, [b, dai])
+    await asyncio.sleep(.5); x = await dem_nhin(t); dung("nhớ rồi thì thôi nhìn hình cho nhẹ máy", x == 0 < truoc, [truoc, x]); await t.keyboard.press("n")
+    if k: (pathlib.Path(H3.K) / "bai_mau.json").write_text(json.dumps(k))
+    await chieu(t); t0 = time.time(); ok = await toi_giay(t, 19, 12); g = await giay(t); dung(f"tập ba tự qua: sau {time.time() - t0:.1f} giây đã ở giây {g}", ok and 19 <= g < 24.5, g); await asyncio.sleep(1.6); dung("có báo, có nút xem lại", "Đã qua đoạn mở đầu" in await bao(t), await bao(t)); await chup(t, "mo_dau_bao")
+    await bam(t, ".bao button"); await asyncio.sleep(.8); g = await giay(t); dung("bấm Xem lại thì về đầu đoạn", 1 <= g < 6, g); await asyncio.sleep(3); g = await giay(t); dung("xem lại thì để yên, không tự qua nữa", 3 < g < 10, g)
+    await t.keyboard.press("n"); await chieu(t); await toi_giay(t, 1); x = []
+    for _ in range(24): await asyncio.sleep(.25); x.append(await giay(t))
+    dung("tập bốn không có đoạn đó thì chiếu bình thường", max(x) < 11, x); dung("không lỗi", not t.loi, t.loi); await t.close()
+async def nhom_nut_dau(c, w):          # bảo đừng tự qua hai lần thì chỉ còn nút bấm. Lấy lại dấu vân nhóm mo_dau vừa cất
+    k = json.loads((pathlib.Path(H3.K) / "bai_mau.json").read_text()); k[1]["tat"] = True; await w.evaluate("([k,v])=>chrome.storage.local.set({[k]:v})", list(k)); t = await mo(c, w, f"{T}/xem/{G2.SL[5]}/tap-1-vs.html"); await chieu(t); await toi_giay(t, 4); g = await giay(t); x = await chu(t, ".may .qua-dau"); dung("hiện nút, không tự qua", x == ["Qua đoạn mở đầu"] and g < 9, [x, g]); await chup(t, "mo_dau_nut"); await asyncio.sleep(3); await chup(t, "mo_dau_nut_nghi")
+    await bam(t, ".may .qua-dau"); await asyncio.sleep(.8); g = await giay(t); dung("bấm là qua hết đoạn", 20 < g < 25, g); dung("nút biến mất", not await chu(t, ".may .qua-dau")); dung("báo từ sau lại tự qua", "lại tự qua" in await bao(t), await bao(t)); await t.close()
 async def nhom_hep(c, w):          # cửa sổ hẹp như điện thoại
     for t in [await sanh(c, w), (await trang_phim(c, w, 0))[0]]:
         await t.set_viewport_size({"width": 390, "height": 780}); await asyncio.sleep(.7); x = await t.evaluate("()=>{const S=document.body.firstElementChild.shadowRoot,r=[];for(const e of S.querySelectorAll('button,input,h1,h2,p')){const b=e.getBoundingClientRect();if(!b.width||e.closest('[hidden],.hang-ngang,.dai,.ghe-hop,.cho.tan'))continue;const c=getComputedStyle(e);if(c.visibility=='hidden')continue;if(b.right>391||b.left<-1)r.push(e.className+' '+(e.textContent||'').slice(0,20)+' '+Math.round(b.left)+'..'+Math.round(b.right))}return [r,document.documentElement.scrollWidth]}")

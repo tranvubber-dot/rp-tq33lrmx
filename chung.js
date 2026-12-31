@@ -160,12 +160,12 @@ const thanh = (lop, nhan) => { const r = tao('input', lop); r.type = 'range'; r.
 export function mayChieu(lam) {
   let dai = 0, giay = 0, dung = true, keoTay = false, hen = 0, henBam = 0, henDoi = 0, am = 1, ban = 0
   const khung = tao('div', 'khung'), lop = tao('div', 'lop'), ten = tao('strong'), phu = tao('span'), qua = tao('span'), con = tao('span'), keo = thanh('keo', 'Tua phim'), keoAm = thanh('', 'Âm lượng'); keoAm.max = 1
-  const phat = nut('phat', 'Phát', () => lam.phatDung(), hinh('phat')), nutAm = nut('tron be', 'Tắt tiếng', () => datAm(am ? 0 : 1), hinh('to')), rong = nutTron('rong', 'Toàn màn hình', () => toan(), 'be'), thich = nutTron('thich', 'Thích', () => lam.thich?.(), 'be'), nutTap = nut('phu-nut kinh', '', () => lam.moTap?.(), hinh('ghe'), 'Chọn tập'), nutKe = nut('phu-nut kinh', '', () => lam.ke?.(), 'Tập kế', hinh('ke')), nho = nutTron('nho', 'Cửa sổ nhỏ', () => lam.nho?.(), 'be'), hangBan = tao('div')
+  const phat = nut('phat', 'Phát', () => lam.phatDung(), hinh('phat')), nutAm = nut('tron be', 'Tắt tiếng', () => datAm(am ? 0 : 1), hinh('to')), rong = nutTron('rong', 'Toàn màn hình', () => toan(), 'be'), thich = nutTron('thich', 'Thích', () => lam.thich?.(), 'be'), nutTap = nut('phu-nut kinh', '', () => lam.moTap?.(), hinh('ghe'), 'Chọn tập'), nutKe = nut('phu-nut kinh', '', () => lam.ke?.(), 'Tập kế', hinh('ke')), nho = nutTron('nho', 'Cửa sổ nhỏ', () => lam.nho?.(), 'be'), hangBan = tao('div'), nutQua = nut('phu-nut kinh qua-dau', '', () => lam.quaDau?.(), 'Qua đoạn mở đầu', hinh('ke')); let henQua = 0; nutQua.hidden = true
   nho.hidden = !lam.nho; thich.hidden = !lam.thich
   const e = tao('div', 'may', khung, lop, tao('div', 'bong'), tao('i', 'quay'),
     tao('div', 'tren', nutTron('dong', 'Đóng phim', () => lam.dong(), 'be'), tao('span', 'gian'), nho, rong),
     tao('div', 'giua', nut('muoi', 'Lùi 10 giây', () => lam.tua(-10), hinh('muoi')), phat, nut('muoi toi', 'Tới 10 giây', () => lam.tua(10), hinh('muoi'))),
-    tao('div', 'duoi', tao('div', 'hang-ten', tao('div', '', ten, phu), thich), tao('div', 'hang-keo', qua, keo, con), tao('div', 'hang-nut', nutTap, hangBan, tao('span', 'gian'), tao('div', 'am kinh', nutAm, keoAm), nutKe)))
+    tao('div', 'duoi', tao('div', 'hang-ten', tao('div', '', ten, phu), thich), tao('div', 'hang-keo', qua, keo, con), tao('div', 'hang-nut', nutTap, hangBan, tao('span', 'gian'), tao('div', 'am kinh', nutAm, keoAm), nutKe)), nutQua)
   const thuc = () => { e.classList.remove('nghi'); clearTimeout(hen); hen = setTimeout(() => { if (!dung && !keoTay && !ban) e.classList.add('nghi') }, 2600) }
   const veKeo = () => { if (!keoTay) { keo.max = dai || 1; keo.value = giay; keo.style.setProperty('--p', (dai ? giay / dai * 100 : 0) + '%') } const g = keoTay ? +keo.value : giay; qua.textContent = dai ? gio(g) : ''; con.textContent = dai ? '−' + gio(dai - g) : '' }
   const toan = () => { const h = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else if (h.requestFullscreen) h.requestFullscreen().catch(() => { }); else lam.toan?.() }
@@ -176,6 +176,7 @@ export function mayChieu(lam) {
   const PHIM = { ' ': () => lam.phatDung(), k: () => lam.phatDung(), ArrowLeft: () => lam.tua(-10), ArrowRight: () => lam.tua(10), ArrowUp: () => datAm(am + .1), ArrowDown: () => datAm(am - .1), f: toan, m: () => datAm(am ? 0 : 1), n: () => lam.ke?.(), p: () => lam.truoc?.(), Escape: () => { if (!lam.tha?.()) lam.dong() } }
   return {
     e, khung, thuc, datAm, get am() { return am }, phim(k) { const v = PHIM[k]; if (v) { v(); thuc() } return !!v }, ban(b) { ban = b ? 1 : 0; thuc() }, hangBan,
+    quaDau(b) { if (nutQua.hidden === !b) return; nutQua.hidden = !b; nutQua.classList.toggle('vua', !!b); clearTimeout(henQua); if (b) henQua = setTimeout(() => nutQua.classList.remove('vua'), 12000) },          // nút nằm đó mười hai giây, sau đó chỉ hiện chung với mấy nút khác
     doi(b) { if (!!henDoi === b) return; if (b) henDoi = setTimeout(() => e.classList.add('doi'), 600); else { clearTimeout(henDoi); henDoi = 0; e.classList.remove('doi') } },          // mạng chậm, phim đang khựng
     nhip(t, d, p) { giay = t; dai = d; if (p !== dung) { dung = p; phat.replaceChildren(hinh(p ? 'phat' : 'dung')); phat.title = p ? 'Phát' : 'Dừng'; phat.setAttribute('aria-label', phat.title); thuc() } veKeo() },
     ten(a, b, o = {}) { ten.textContent = a; phu.textContent = b || ''; nutTap.hidden = !o.tap; nutKe.hidden = !o.ke; if (o.ke) nutKe.firstChild.data = 'Tập ' + o.ke; thich.setAttribute('aria-pressed', !!o.thich) }

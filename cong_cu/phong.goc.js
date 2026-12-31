@@ -4,6 +4,7 @@ import { doc as docLink, linkTap } from '../link.js'
 import { denTuTen, SAN, bam } from '../mau.js'
 import { tao, nut, nutTron, hinh, the, nghieng, luoi, sanKhau, trangPhim, tamTap, mayChieu, manCho, bangChon, timTen, logo, conLai, soViet, gonDai, trongDai, themDai, deSo } from '../chung.js'
 import { gon, tenNgan, laNha, laDs, thanhPhim, tuTrang } from './chu.js'
+import { NhinBai } from './bai.js'
 
 ;(async () => {
   if (window.__rapPhong || window !== top || !/html/.test(document.contentType)) return
@@ -31,7 +32,7 @@ import { gon, tenNgan, laNha, laDs, thanhPhim, tuTrang } from './chu.js'
 
   const goc = tao('div', 'rap nha'), khoDoc = tao('div', 'kho-doc'), cho = manCho(), loiNhan = tao('div', 'bao'), thoatCho = nutTron('dong', 'Thôi', () => huy(), 'be'); thoatCho.classList.add('thoat-cho'); cho.e.append(thoatCho); loiNhan.popover = 'manual'; loiNhan.setAttribute('role', 'status')
   goc.append(khoDoc, cho.e, loiNhan); S.append(goc); if (vao.ten) { goc.style.setProperty('--den', vao.mau || denTuTen(vao.ten)); cho.hien(vao, vao.tap ? 'Đang mở tập ' + vao.tap : vao.tim ? 'Đang tìm trong trang' : vao.trang ? 'Đang vào trang' : 'Đang tìm các tập') } else cho.hien({ ten: '', bia: '' }, 'Đang vào ' + location.hostname.replace(/^(www|m)\./, ''))
-  let henBao = 0; const bao = chu => { loiNhan.textContent = chu; if (loiNhan.matches(':popover-open')) loiNhan.hidePopover(); loiNhan.showPopover(); clearTimeout(henBao); henBao = setTimeout(() => loiNhan.matches(':popover-open') && loiNhan.hidePopover(), 3800) }
+  let henBao = 0; const thoiBao = () => loiNhan.matches(':popover-open') && loiNhan.hidePopover(), bao = (chu, viec, lam) => { loiNhan.replaceChildren(chu, viec ? nut('', '', () => { thoiBao(); lam() }, viec) : ''); thoiBao(); loiNhan.showPopover(); clearTimeout(henBao); henBao = setTimeout(thoiBao, viec ? 7000 : 3800) }
   // trang không có khoá (http) thì trình duyệt giấu navigator.clipboard, phải chép kiểu cũ
   const chep = async s => { try { await navigator.clipboard.writeText(s) } catch { const o = tao('textarea'); o.value = s; o.style.cssText = 'position:fixed;top:0;opacity:0'; goc.append(o); o.select(); const ok = document.execCommand('copy'); o.remove(); if (!ok) return bao('Trang này không cho chép') } bao('Đã chép link') }
   const nutChu = (chu, lam, chinh) => nut(chinh ? 'chinh' : 'phu-nut kinh', '', lam, chu)
@@ -130,13 +131,13 @@ import { gon, tenNgan, laNha, laDs, thanhPhim, tuTrang } from './chu.js'
   const may = mayChieu({
     phatDung() { if (!nay) return; if (nay.xin) { nay.lanXin = (nay.lanXin || 0) + 1; nay.xin = 0; if (nay.lanXin > 1) { cho.an_(); may.e.classList.add('nhuong'); bao('Bấm thẳng vào hình để phát') } else { hienCho(phim, 'Đang mở'); canhLau() } } lenh({ k: nay.dung ? 'phat' : 'dung' }) },
     tua(s) { if (nay?.d) { nay.t = Math.max(0, Math.min(nay.d - 1, nay.t + s)); nay.vuaTua = Date.now(); lucGhi = 0; lenh({ k: 'tua', t: nay.t }); nhin1(); may.thuc() } }, toi(t) { if (nay) { nay.t = t; nay.vuaTua = Date.now(); lucGhi = 0; lenh({ k: 'tua', t }) } },
-    to(v) { to = v; lenh({ k: 'to', to }); kho.set({ to }) }, dong: () => dongTang(), ke: () => sang(1), truoc: () => sang(-1), moTap: () => { veTap(); tap.bat(!tap.mo) }, tha: () => tap.mo && (tap.bat(false), true), thich: () => thichPhim(phim)
+    to(v) { to = v; lenh({ k: 'to', to }); kho.set({ to }) }, dong: () => dongTang(), ke: () => sang(1), truoc: () => sang(-1), quaDau: () => quaDau(), moTap: () => { veTap(); tap.bat(!tap.mo) }, tha: () => tap.mo && (tap.bat(false), true), thich: () => thichPhim(phim)
   })
   const tap = tamTap({ xem: n => { tap.bat(false); if (n !== nay?.n) chieu(n) }, ban: k => doiBan(k), doi: b => may.ban(b) }); may.e.append(tap.e); may.datAm(to)
   function taoKhung(link, n, an) { const f = tao('iframe', an ? 'an-khung' : ''); f.setAttribute('sandbox', HOP); f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; f.tabIndex = -1; f.src = link; may.khung.append(f); return { f, link, n, luc: Date.now(), t: 0, d: 0, dung: true } }
-  const boKhung = c => { if (c) { c.doc?.bo(); c.f.remove() } }          // gỡ hẳn ra, không để phim cũ chạy ngầm
+  const boKhung = c => { if (c) { catBai(c); c.doc?.bo(); c.f.remove() } }          // gỡ hẳn ra, không để phim cũ chạy ngầm
   const canhLau = () => { clearTimeout(henLau); henLau = setTimeout(() => { if (nay && !nay.hien && !nay.xin) hong() }, 26000) }
-  function tatMay() { ghiNho(); boKhung(nay); boKhung(ke); nay = ke = null; tap.bat(false); clearTimeout(henLau); cho.an_(); if (document.fullscreenElement) document.exitFullscreen().catch(() => { }) }
+  function tatMay() { ghiNho(); may.quaDau(0); boKhung(nay); boKhung(ke); nay = ke = null; tap.bat(false); clearTimeout(henLau); cho.an_(); if (document.fullscreenElement) document.exitFullscreen().catch(() => { }) }
   /** bấm một ghế: vào phòng chiếu tập đó */
   function vaoXem(p, n, tu) { phim = p; moTang('may', p.goc); chieu(n || 0, tu) }
   function chieu(n, tu) {
@@ -147,11 +148,11 @@ import { gon, tenNgan, laNha, laDs, thanhPhim, tuTrang } from './chu.js'
   async function docKhung(c, p) {
     c.doc = noiDoc(c.f); let x = null; try { x = await c.doc.xin('doc', { k: 'phim' }, 45) } catch { } c.doc?.bo(); c.doc = null; if (!x?.tap) { if (p.chuaDoc) doanTap(p, c); return }
     const r = tuTrang(x), moi = thanhMot(r, p.goc ? p : { ...p, goc: '' }, c.link); nhoTrang(x); const doan = p.chuaDoc; p.chuaDoc = 0; if (!p.ten || p.tenDoan) { p.ten = r.ten || p.ten; p.tenDoan = 0 }
-    if (moi.so.length) { gopTap(p, moi); p.goc ||= moi.goc; if (doan && !xem[p.khoa]) p.khoa = moi.khoa; luuNho(p); const l = doan && c.n && linkCua(p, c.n); if (l && l !== c.link && nay === c && (!c.hien || c.t < 4)) { c.link = l; if (!p.bia && r.bia) p.bia = r.bia; datDen(p); return chieu(c.n, c.tu) } } else if (doan) doanTap(p, c); if (!p.bia && r.bia) p.bia = r.bia; if (phim === p && nay) { if (doan) datDen(p); if (!cho.an && !nay.xin) hienCho(p, nay.n ? 'Đang mở tập ' + nay.n : 'Đang mở phim'); veTen(); veTap(); ghiNho() } if (trangDang === p) vePhim()
+    if (moi.so.length) { gopTap(p, moi); p.goc ||= moi.goc; if (doan && !xem[p.khoa]) p.khoa = moi.khoa; luuNho(p); const l = doan && c.n && linkCua(p, c.n); if (l && l !== c.link && nay === c && (!c.hien || c.t < 4)) { c.link = l; if (!p.bia && r.bia) p.bia = r.bia; datDen(p); return chieu(c.n, c.tu) } } else if (doan) doanTap(p, c); if (!p.bia && r.bia) p.bia = r.bia; if (phim === p && nay) { if (doan) datDen(p); if (!cho.an && !nay.xin) hienCho(p, nay.n ? 'Đang mở tập ' + nay.n : 'Đang mở phim'); veTen(); veTap(); ghiNho(); napBai(nay, p) } if (trangDang === p) vePhim()
   }
   /** trang không bày danh sách tập: suy từ chính cái link, tới tập kế là hết */
   function doanTap(p, c) { p.chuaDoc = 0; const o = docLink(c.link); if (o.truoc == null || !c.n) return; for (let i = 1; i <= c.n + 1; i++) p.tap.set(i, linkTap(o, i)); p.doan = 1; dungPhim(p); veTen(); veTap() }
-  function vaoTap() { if (phim.doan && nay.n === phim.so.at(-1)) doanTap(phim, nay); datLink(nay.link); may.nhip(nay.tu || 0, choDo(phim, nay.n)?.[1] || 0, true); veTen(); veTap(); ghiNho() }
+  function vaoTap() { if (phim.doan && nay.n === phim.so.at(-1)) doanTap(phim, nay); datLink(nay.link); may.nhip(nay.tu || 0, choDo(phim, nay.n)?.[1] || 0, true); may.quaDau(0); veTen(); veTap(); ghiNho(); napBai(nay, phim) }
   function veTen() {
     const n = nay.n, hai = haiBan(phim), k = banCua(nay); document.title = phim.ten + (n ? ', tập ' + n : ''); may.ten(n ? 'Tập ' + n : phim.ten, n ? phim.ten : tenTrang(), { tap: phim.so.length > 1, ke: ganTap(n, 1), thich: !!xem[phim.khoa]?.thich })
     may.hangBan.replaceChildren(hai ? nut('phu-nut kinh', 'Đổi sang ' + TEN_BAN[k === 'tm' ? 'vs' : 'tm'].toLowerCase(), () => doiBan(k === 'tm' ? 'vs' : 'tm'), TEN_BAN[k]) : '')
@@ -173,6 +174,26 @@ import { gon, tenNgan, laNha, laDs, thanhPhim, tuTrang } from './chu.js'
     const cu = nay, moi = ke; ke = null; nay = moi; moi.tu = 0; moi.hien = 1; moi.dung = false; moi.luc = Date.now(); moi.f.className = ''; boKhung(cu); lenh({ k: 'phat', cho: 0, im: 0, to, ten: phim.ten, tap: moi.n }); cho.an_(); vaoTap(); may.thuc()
     clearTimeout(henLau); henLau = setTimeout(() => { if (nay === moi && moi.t < .5) chieu(moi.n) }, 7000)
   }
+  /* ---------- đoạn mở đầu: nhận mặt qua hình, từ tập thứ ba là tự qua. Dấu vân cất theo phim, giữ chừng bốn chục phim xem gần nhất ---------- */
+  let xepBai = Promise.resolve()
+  /** lấy những gì đã nhớ về phim này. Trang đọc xong mà hoá ra là phim đã quen thì nhớ theo phim đó, giữ mấy giây vừa nhìn */
+  function napBai(c, p) {
+    if (!c.n || p.so.length < 2) return; xepBai = xepBai.then(async () => {
+      const k = 'bai:' + p.khoa, cu = c.nhin; if (cu?.k === k) return; const so = (await kho.get(k))[k]; if (c !== nay) return; const m = new NhinBai(c.n, so); m.k = k; m.lai = so?.lai || 0; if (cu) { m.nay = cu.nay; m.dem = cu.dem; m.toi = cu.toi; m.cuoi = cu.cuoi } c.nhin = m; lenh({ k: 'dat', nhin: 1 }, c)
+    }).catch(() => { })
+  }
+  function catBai(c) {
+    const m = c.nhin; if (!m || !m.moi && m.dem === (m.daCat || 0)) return; m.daCat = m.dem; m.moi = 0; const x = { ...m.ra(), lai: m.lai }
+    xepBai = xepBai.then(async () => { const { dsBai = {} } = await kho.get('dsBai'), cu = Object.keys(dsBai); dsBai[m.k] = Date.now(); if (cu.length > 48) { const bo = cu.sort((a, b) => dsBai[a] - dsBai[b]).slice(0, 12); for (const y of bo) delete dsBai[y]; await kho.remove(bo) } await kho.set({ dsBai, [m.k]: x }) }).catch(() => { })
+  }
+  const tuaBai = (c, t) => { c.t = t; c.vuaTua = Date.now(); lucGhi = 0; lenh({ k: 'tua', t }, c); nhin1() }
+  function nhinHinh(c, t) {
+    const m = c.nhin; if (c.quaToi && (t.t > c.quaToi - 2 || t.t < c.quaTu - 3)) { c.quaToi = 0; may.quaDau(0) } if (t.p || m.thoi || t.h == null && !t.toi) return; const r = m.xem(t.t, t.h ?? null, t.l, t.d); if (m.dem - (m.daCat || 0) > 120) catBai(c); if (m.thoi) lenh({ k: 'dat', nhin: 0 }, c); if (!r) return
+    if (r.viec === 'nhay') { c.dauTu = r.tu; tuaBai(c, r.toi) } else if (r.viec === 've') { m.moi = 1; tuaBai(c, r.toi) } else if (r.viec === 'nut') { c.quaToi = r.toi; c.quaTu = t.t; may.quaDau(1) } else if (r.viec === 'hoc') { m.moi = 1; catBai(c); bao('Đã nhớ đoạn mở đầu, từ tập sau tự qua') }
+    else if (r.viec === 'xong') { if (r.con > 4) tuaBai(c, r.toi); bao('Đã qua đoạn mở đầu', 'Xem lại', () => { if (c !== nay) return; m.moi = 1; if (++m.lai > 1) m.tat = true; tuaBai(c, c.dauTu || 0); may.thuc() }) }
+  }
+  /** người xem tự bấm qua. Trước đó đã bảo đừng tự qua thì từ giờ lại tự qua */
+  function quaDau() { const c = nay, m = c?.nhin; if (!c?.quaToi) return; tuaBai(c, c.quaToi); c.quaToi = 0; may.quaDau(0); if (m.tat) { m.tat = false; m.lai = 0; m.moi = 1; catBai(c); bao('Từ tập sau lại tự qua đoạn mở đầu') } }
   function het() { if (nay.het) return; nay.het = 1; ghiNho(true); const n = ganTap(nay.n, 1); if (n) return sang(1); dongTang() }
 
   addEventListener('message', e => {
@@ -180,7 +201,7 @@ import { gon, tenNgan, laNha, laDs, thanhPhim, tuTrang } from './chu.js'
     if (m.__rapChao || m.__rapTra) { for (const k of khungDoc) if (k.f.contentWindow === e.source) k.nghe(m); return }
     const t = m.__rapTin; if (!t) return; let w = e.source; for (let i = 0; i < 6 && w.parent !== window; i++) w = w.parent
     const c = [nay, ke].find(x => x?.f.contentWindow === w); if (!c) return
-    if (t.k === 'chao') return e.source.postMessage({ __rapLenh: { k: 'dat', mo: 1, cho: c === ke ? 1 : 0, im: 0, to, ban: banNay, ten: phim.ten, tap: c.n } }, '*')
+    if (t.k === 'chao') return e.source.postMessage({ __rapLenh: { k: 'dat', mo: 1, cho: c === ke ? 1 : 0, im: 0, nhin: c.nhin && !c.nhin.thoi ? 1 : 0, to, ban: banNay, ten: phim.ten, tap: c.n } }, '*')
     if (t.k === 'phim') return c === nay && phimBam(t.phim)
     if (t.k === 'ban') { phim.haiTrang = 1; c.ban = t.nay || banNay; if (c === nay) { veTen(); veTap(); if (t.thieu) bao('Tập này chưa có ' + TEN_BAN[banNay].toLowerCase() + ', đang chiếu bản ' + TEN_BAN[c.ban].toLowerCase()) } return }
     if (t.k === 'san') { c.san = true; c.d = t.d; return }
@@ -191,7 +212,7 @@ import { gon, tenNgan, laNha, laDs, thanhPhim, tuTrang } from './chu.js'
     if (t.k === 'xin' && !c.hien) { if (!c.xin) { c.xin = 1; clearTimeout(henLau); hienCho(phim, c.n ? 'Tập ' + c.n + ' sẵn rồi' : 'Phim sẵn rồi', [nut('chinh', '', () => may.phim('k'), hinh('phat'), 'Phát')]) } return }
     if (t.k !== 'nhip') return
     if (!c.hien) { c.hien = 1; c.xin = 0; may.e.classList.remove('nhuong'); clearTimeout(henLau); lenh({ k: 'dat', im: 0, to }); if (c.tu > 5 && c.tu < t.d - 20) { c.vuaTua = Date.now(); c.t = c.tu; lenh({ k: 'tua', t: c.tu }) } may.thuc() } if (!cho.an) cho.an_()
-    if (Date.now() - (c.vuaTua || 0) > 700) c.t = t.t; c.d = t.d; c.dung = t.p; may.doi(t.w && !t.p); nhin1()
+    if (Date.now() - (c.vuaTua || 0) > 700) c.t = t.t; c.d = t.d; c.dung = t.p; may.doi(t.w && !t.p); nhin1(); if (c.nhin) nhinHinh(c, t)
     if (t.d > 90 && t.t > t.d - 80) napKe(); if (t.e || t.d > 90 && t.t >= t.d - .6) het(); else if (Date.now() - lucGhi > 5000 && !t.p) ghiNho()
   })
   const phimBam = k => tang.at(-1) === 'may' && !(k === 'Escape' && document.fullscreenElement) && may.phim(k)
