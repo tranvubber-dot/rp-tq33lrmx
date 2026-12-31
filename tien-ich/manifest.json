@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Rạp",
-  "version": "1.0",
+  "version": "1.1",
   "description": "Mở trang phim là chỉ còn phim: không quảng cáo, tự qua tập, nhớ chỗ coi dở.",
   "minimum_chrome_version": "116",
   "permissions": ["webNavigation", "scripting", "storage"],

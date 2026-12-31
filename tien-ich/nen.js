@@ -3,7 +3,7 @@ const RAP = 'https://tranvubber-dot.github.io/rp-tq33lrmx/', KHO = chrome.storag
 const nha = l => { try { const h = new URL(l).hostname.split('.'); return h.slice(/^(com|net|org|edu|gov|co|info)$/.test(h.at(-2)) ? -3 : -2).join('.') } catch { return '' } }
 const doc = async id => (await KHO.get('t' + id))['t' + id]
 const ghi = (id, o) => o ? KHO.set({ ['t' + id]: o }) : KHO.remove('t' + id)
-async function mo(id, link) { await ghi(id, { nha: nha(link), luc: Date.now() }); await chrome.tabs.update(id, { url: link }) }
+async function mo(id, link) { await ghi(id, { nha: nha(link), luc: Date.now() }); await chrome.tabs.update(id, { url: link, active: true }) }
 
 async function nghe(m, s) {
   const id = s.tab?.id; if (id == null || s.frameId) return
@@ -14,6 +14,9 @@ async function nghe(m, s) {
   if (m.tay) { await ghi(id); await chrome.tabs.reload(id) }
 }
 chrome.runtime.onMessage.addListener((m, s, tra) => { nghe(m, s).then(() => tra(1), () => tra(0)); return true })
+
+// vừa cài xong thì báo ngay cho trang Rạp đang mở: phim đang đợi tự chiếu, khỏi tải lại trang
+chrome.runtime.onInstalled.addListener(async () => { for (const t of await chrome.tabs.query({ url: RAP + '*' })) chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['cau.js'] }).catch(() => { }) })
 
 chrome.webNavigation.onCommitted.addListener(async d => {
   const c = await doc(d.tabId); if (!c || d.documentLifecycle === 'prerender') return

@@ -1,7 +1,7 @@
 // Rạp, bản web. Kệ phim nằm trong máy người xem, không có máy chủ nào đứng sau.
 import { doc, linkTap, tenMien, tenTuChu } from './link.js'
 
-const BAN = '2.0', TIEN_ICH = '1.0'          // TIEN_ICH: số bản tiện ích đang để tải, khớp tien-ich/manifest.json
+const BAN = '2.1', TIEN_ICH = '1.1'          // TIEN_ICH: số bản tiện ích đang để tải, khớp tien-ich/manifest.json
 const $ = s => document.querySelector(s)
 const tao = (the, lop, ...con) => { const e = document.createElement(the); if (lop) e.className = lop; e.append(...con.filter(c => c != null)); return e }
 const NS = 'http://www.w3.org/2000/svg'
@@ -12,11 +12,30 @@ const nutChu = (chu, lam, lop = '', ten) => { const n = tao('button', lop, ten ?
 const itDong = matchMedia('(prefers-reduced-motion: reduce)')
 const phong = $('#phong'), man = $('#man'), oLink = $('#o-link')
 
-/* ---------- tiện ích trình duyệt: có nó thì phim của trang khác chiếu ngay trong Rạp ---------- */
+/* ---------- tiện ích trình duyệt ----------
+   Trang phim hay khoá không cho web khác chiếu phim của họ. Có tiện ích thì phim chiếu ngay trong Rạp, chưa có thì chỉ cách cài.
+   KHÔNG BAO GIỜ đưa người xem sang trang phim. */
 const tienIch = () => document.documentElement.dataset.tienIch || ''
-const mayTinh = matchMedia('(hover: hover) and (pointer: fine)').matches && /Chrome\//.test(navigator.userAgent) && !/Android|Mobile/.test(navigator.userAgent)
+const UA = navigator.userAgent
+const LOAI = /Android|iPhone|iPad|iPod|Mobile/.test(UA) || matchMedia('(hover: none) and (pointer: coarse)').matches ? 'dt' : /Chrome\//.test(UA) ? 'cai' : 'khac'          // điện thoại, cài được, trình duyệt khác
+const TRANG_CAI = (navigator.brave ? 'brave' : /Edg\//.test(UA) ? 'edge' : 'chrome') + '://extensions'
 const moRap = link => window.postMessage({ rapMo: link }, location.origin)
-const nutCai = () => nutChu('Coi ngay trong Rạp', () => $('#cai').showModal(), 'nut')
+const nhoDoi = l => { try { l ? sessionStorage.setItem('rapDoi', l) : sessionStorage.removeItem('rapDoi') } catch { } }
+let doi = ''          // phim đang đợi cài xong tiện ích
+/** chiếu phim của một trang khác */
+function chieu(link) { if (tienIch()) return moRap(link); doi = link; nhoDoi(link); moCai() }
+function moCai() {
+  const h = $('#cai'); h.dataset.loai = LOAI
+  $('#cai-ten').textContent = { cai: doi ? 'Cài một lần là phim chiếu ngay' : 'Cài tiện ích Rạp', khac: 'Mở Rạp bằng Brave, Chrome hoặc Edge', dt: doi ? 'Điện thoại chưa chiếu được trang này' : 'Coi trang phim trên máy tính' }[LOAI]
+  $('#cai-chu').textContent = {
+    cai: 'Trang phim khoá không cho web khác chiếu phim của họ. Có tiện ích này thì phim chiếu ngay trong Rạp, không quảng cáo.',
+    khac: 'Trình duyệt này không cài được tiện ích chiếu phim. Chép link Rạp rồi dán vào Brave, Chrome hoặc Edge, phim đang chọn vẫn còn.',
+    dt: 'Trang phim khoá không cho web khác chiếu phim của họ, mà trình duyệt điện thoại không cài được tiện ích Rạp. Gửi sang máy tính là coi được.' + (/iPhone/.test(UA) ? ' Máy nào có app Rạp thì dán link vào app.' : '')
+  }[LOAI]
+  if (!h.open) h.showModal()
+}
+/** tiện ích vừa có mặt: phim đang đợi thì chiếu luôn */
+function coTienIch() { const l = doi; doi = ''; nhoDoi(''); if ($('#cai').open) $('#cai').close(); if (!may) ve(); veChan(); hoiVe(); if (l) { bao('Cài xong rồi, đang mở phim'); moRap(l) } else bao('Cài xong rồi, dán link là chiếu') }
 
 /* ---------- kệ phim trong máy ---------- */
 const KHO = 'rap1'
@@ -53,14 +72,13 @@ function veBia(hop, f) {
 
 /* ---------- nút mở một tập ---------- */
 function denTap(f, n) { f.xa = Math.max(f.xa || 0, f.tap || 0, n - 1); f.tap = n; f.luc = Date.now(); chon = f.id; luu() }
-/** phim ở trang khác thì là link thật, mở trang đó. Phim phát được ở đây thì là nút */
 function nutMo(f, n, lop, nhan) {
-  const ngoai = f.loai === 'trang', e = tao(ngoai ? 'a' : 'button', lop)
-  if (nhan) e.setAttribute('aria-label', nhan)
-  if (!ngoai) { e.type = 'button'; e.onclick = () => xem(f, n); return e }
-  e.href = linkTap(f, n); if (!tienIch()) { e.target = '_blank'; e.rel = 'noopener noreferrer' }
-  const ghi = () => setTimeout(() => { if (n) denTap(f, n); else { f.luc = Date.now(); luu() } ve() })
-  e.addEventListener('click', v => { if (tienIch() && !v.metaKey && !v.ctrlKey && !v.shiftKey) { v.preventDefault(); moRap(e.href) } ghi() }); e.addEventListener('auxclick', v => { if (v.button === 1) ghi() })
+  const e = tao('button', lop); e.type = 'button'; if (nhan) e.setAttribute('aria-label', nhan)
+  e.onclick = () => {
+    if (f.loai !== 'trang') return xem(f, n)
+    if (n && tienIch()) denTap(f, n); else { if (n) f.tap = n; f.luc = Date.now(); luu() }          // chưa chiếu được thì chưa tính là đã xem
+    ve(); chieu(linkTap(f, n))
+  }
   return e
 }
 
@@ -74,14 +92,18 @@ function veMan() {
   if (!f) { const n = tao('div', 'man-trong', tao('strong', '', 'Rạp đang trống')); n.append(nutChu('Dán link phim', () => danTuMay(), 'nut chinh', 'dan')); return man.append(n) }
   if (f.loai === 'yt') return manYt(f)
   if (f.loai === 'khung') { const k = tao('iframe', 'chay'); k.src = f.ma; k.title = f.ten; k.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media'; k.allowFullscreen = true; man.classList.add('phang'); return man.append(k) }
-  const nut = nutMo(f, coTap(f) ? f.tap : 0, 'mo-man', (f.loai === 'trang' && !tienIch() ? 'Mở ' : 'Xem ') + (coTap(f) ? 'tập ' + f.tap : f.ten)), mau = { stroke: 'var(--pc)', fill: 'none' }
+  const nut = nutMo(f, coTap(f) ? f.tap : 0, 'mo-man', 'Xem ' + (coTap(f) ? 'tập ' + f.tap : f.ten)), mau = { stroke: 'var(--pc)', fill: 'none' }
   const vach = net('svg', { class: 'vach', viewBox: '0 0 160 90', preserveAspectRatio: 'xMidYMid slice', 'aria-hidden': 'true' }, net('path', { d: 'M0 45H46M114 45H160M80 0V11M80 79V90', ...mau, 'stroke-width': .5, opacity: .5 }), net('circle', { cx: 80, cy: 45, r: 34, ...mau, 'stroke-width': 1.1 }), net('circle', { cx: 80, cy: 45, r: 30.6, ...mau, 'stroke-width': .45, opacity: .65 }))
   const dem = tao('div', 'dem', vach, tao('i', 'kim'))
   if (coTap(f)) { const b = tao('b', '', String(f.tap)); b.style.setProperty('--co', ['', '46cqh', '44cqh', '36cqh', '28cqh'][String(f.tap).length] || '24cqh'); dem.append(tao('span', '', 'Tập'), b) } else { const p = hinh('phat'); p.classList.add('phat'); dem.append(p) }
   const toi = tao('i', 've'); toi.style.background = `radial-gradient(circle at 50% 50%, ${m[0]}e0 26%, ${m[0]}66 62%, ${m[0]}22)`
   nut.append(veHinh(f.khoa), toi, dem); man.append(nut)
 }
-function manLoi(f, chu) { man.replaceChildren(); man.className = 'man phang'; const a = tao('a', 'nut', 'Mở ở ' + tenMien(f)); a.href = linkTap(f, f.tap); a.target = '_blank'; a.rel = 'noopener noreferrer'; man.append(tao('div', 'man-loi', tao('p', '', chu), a)) }
+function manLoi(f, chu) {
+  man.replaceChildren(); man.className = 'man phang'; let a = null
+  if (f.loai === 'yt') { a = tao('a', 'nut', 'Mở ở YouTube'); a.href = linkTap(f, f.tap); a.target = '_blank'; a.rel = 'noopener noreferrer' } else if (tienIch() || LOAI === 'cai') a = nutChu('Chiếu bằng tiện ích', () => chieu(linkTap(f, f.tap)), 'nut')
+  man.append(tao('div', 'man-loi', tao('p', '', chu), a))
+}
 
 function xem(f, n) {
   if (f.id !== nay()?.id) { chon = f.id; ve() }
@@ -171,24 +193,21 @@ function veGhe() {
 const phut = s => { const p = Math.max(1, Math.round(s / 60)); return p >= 60 ? Math.floor(p / 60) + ' tiếng' + (p % 60 > 4 ? ' ' + p % 60 : '') : p + ' phút' }
 function veDong() {
   const f = nay(), p = $('#duoi .dong p'); if (!f || !p) return
-  const a = tao('a', '', tenMien(f)), t = tuGiay(f); a.href = linkTap(f, f.tap); a.target = '_blank'; a.rel = 'noopener noreferrer'
-  p.replaceChildren(tao('b', '', chuTap(f)), t ? ', còn ' + phut(f.vt[f.tap || 0][1] - t) + ', ở ' : ' ở ', a)
+  const t = tuGiay(f); p.replaceChildren(tao('b', '', chuTap(f)), t ? ', còn ' + phut(f.vt[f.tap || 0][1] - t) : '', ', ' + tenMien(f))
 }
 function veDuoi() {
   const f = nay(), hop = $('#duoi'); document.title = f ? f.ten + (coTap(f) ? ', tập ' + f.tap : '') + ' | Rạp' : 'Rạp'
   if (!f && tienIch()) return hop.replaceChildren(tao('h1', '', 'Dán link trang phim là có phim'), tao('p', 'loi-chi', 'Link trang chủ, link phim hay link một tập đều được. Phim chiếu ngay ở đây, không quảng cáo, hết tập tự qua tập kế.'))
-  if (!f && mayTinh) return hop.replaceChildren(tao('h1', '', 'Dán link phim, coi ngay tại đây'), tao('p', 'loi-chi', 'Cài tiện ích Rạp một lần là trang phim nào cũng chiếu ngay trong này: chỉ có phim, không quảng cáo, hết tập tự qua tập kế.'), tao('div', 'lon', nutChu('Cài tiện ích', () => $('#cai').showModal(), 'nut chinh')))
-  if (!f) return hop.replaceChildren(tao('h1', '', 'Dán một link là có suất chiếu'), tao('p', 'loi-chi', 'Dán link tập đang xem, Rạp nhớ tập cho bạn rồi mở ở trang gốc. Muốn chiếu ngay trong này thì dùng Chrome, Brave hoặc Edge trên máy tính.'))
+  if (!f && LOAI === 'cai') return hop.replaceChildren(tao('h1', '', 'Dán link phim, coi ngay tại đây'), tao('p', 'loi-chi', 'Cài tiện ích Rạp một lần là trang phim nào cũng chiếu ngay trong này: chỉ có phim, không quảng cáo, hết tập tự qua tập kế.'), tao('div', 'lon', nutChu('Cài tiện ích', moCai, 'nut chinh')))
+  if (!f) return hop.replaceChildren(tao('h1', '', 'Dán một link là có suất chiếu'), tao('p', 'loi-chi', LOAI === 'dt' ? 'Trên điện thoại, Rạp chiếu được link YouTube, Drive và tệp mp4. Trang phim thì mở Rạp trên máy tính, vì điện thoại không cài được tiện ích chiếu phim.' : 'Mở trang này bằng Brave, Chrome hoặc Edge là trang phim nào cũng chiếu ngay trong Rạp, không quảng cáo.'))
   const co = coTap(f), con = [tao('h1', f.ten.length > 30 ? 'dai' : '', f.ten)]
   const tim = nutTron('tim', f.thich ? 'Bỏ thích' : 'Thích', () => { f.thich = !f.thich; luu(); veDuoi(); veKe() }, f.thich ? 'thich' : ''); tim.setAttribute('aria-pressed', !!f.thich)
   con.push(tao('div', 'dong', tao('p'), tim, nutTron('gui', 'Gửi phim này cho bạn', () => gui(f)), nutTron('sua', 'Sửa tên phim, số tập', () => moSua(f))))
   const lon = tao('div', 'lon'), dangPhat = may && f.loai === 'tep'
   if (dangPhat) lon.append(nutChu('Đóng phim', () => { veMan(); veDuoiHet() }, 'nut'))
-  else if (f.loai === 'trang' || f.loai === 'tep') { const n = nutMo(f, co ? f.tap : 0, 'nut chinh'); n.append(hinh('phat'), (f.loai === 'trang' && !tienIch() ? 'Mở ' : 'Xem ') + (co ? 'tập ' + f.tap : 'phim')); lon.append(n) }
+  else if (f.loai === 'trang' || f.loai === 'tep') { const n = nutMo(f, co ? f.tap : 0, 'nut chinh'); n.append(hinh('phat'), 'Xem ' + (co ? 'tập ' + f.tap : 'phim')); lon.append(n) }
   if (co && !(f.so && f.tap >= f.so)) { const n = nutMo(f, f.tap + 1, 'nut'); n.append(hinh('ke'), 'Tập ' + (f.tap + 1)); lon.append(n) }
-  if (f.loai === 'trang' && mayTinh && !tienIch()) lon.append(nutCai())
   if (lon.childElementCount) con.push(lon)
-  if (f.loai === 'trang' && !co && !tienIch()) con.push(tao('p', 'loi-chi', 'Link này chưa có số tập. Dán link một tập bất kỳ của phim là mỗi ghế thành một tập.'))
   hop.replaceChildren(...con); veDong()
 }
 function veKe() {
@@ -205,7 +224,7 @@ function veChan() {
   const la = /iPhone|iPad/.test(navigator.userAgent), daCai = matchMedia('(display-mode: standalone)').matches || navigator.standalone, con = []
   if (moiCai) con.push(nutChu('Cài Rạp vào máy', async () => { const m = moiCai; moiCai = null; m.prompt(); await m.userChoice; veChan() }, 'nut'))
   if (la && !daCai) con.push(tao('p', '', 'Muốn có Rạp ngoài màn hình chính thì bấm Chia sẻ, Xem thêm, rồi Thêm vào Màn hình chính. Nên làm trước khi dán phim, vì Rạp ngoài đó có kệ riêng.'))
-  if (tienIch() && tienIch() !== TIEN_ICH) con.push(nutChu('Tiện ích có bản mới', () => $('#cai').showModal(), 'nut'))
+  if (tienIch() && tienIch() !== TIEN_ICH) con.push(nutChu('Tiện ích có bản mới', moCai, 'nut'))
   con.push(tao('p', '', 'Kệ phim chỉ nằm trong máy này. Bản ' + BAN + (tienIch() ? ', tiện ích ' + tienIch() : ''))); $('#chan').replaceChildren(...con)
 }
 const veDuoiHet = () => { veGhe(); veDuoi(); veKe() }
@@ -223,8 +242,8 @@ function them(chu, ten) {
   let f = phim.find(x => x.khoa === p.khoa); const moi = !f
   if (f) { const { ten: t, coDau, tap, khoa, ...con } = p; if (coTap(p) || !coTap(f)) { Object.assign(f, con); if (tap && tap !== f.tap) denTap(f, tap) } if (coDau && !f.suaTay) f.ten = t; f.luc = Date.now() }
   else { f = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), xa: Math.max(0, (p.tap || 0) - 1), luc: Date.now(), ...p }; phim.push(f) }
-  bao((moi ? 'Đã thêm ' : 'Đang ở ') + f.ten + (coTap(f) ? ', tập ' + f.tap : '') + (moi && !p.coDau && f.loai !== 'yt' ? '. Bấm hình bút để sửa tên' : ''))
-  navigator.storage?.persist?.().catch(() => { }); doiPhim(f.id); tenThat(f); return true
+  if (f.loai !== 'trang') bao((moi ? 'Đã thêm ' : 'Đang ở ') + f.ten + (coTap(f) ? ', tập ' + f.tap : '') + (moi && !p.coDau && f.loai !== 'yt' ? '. Bấm hình bút để sửa tên' : ''))
+  navigator.storage?.persist?.().catch(() => { }); doiPhim(f.id); tenThat(f); if (f.loai === 'trang') chieu(p.link); return true
 }
 /** YouTube, Vimeo cho hỏi tên và ảnh bìa thật */
 async function tenThat(f) {
@@ -282,8 +301,14 @@ function nhanVe(xem, trang) {
 addEventListener('message', e => { if (e.source === window && e.data?.rapXem && !may) nhanVe(e.data.rapXem, e.data.rapTrang || {}) })
 const hoiVe = () => { if (tienIch()) window.postMessage({ rapHoi: 1 }, location.origin) }
 addEventListener('pageshow', hoiVe); addEventListener('focus', hoiVe)
+const linkRap = () => { const f = nay(), u = new URL('./', location.href); if (f) u.hash = new URLSearchParams({ link: linkTap(f, f.tap), ten: f.ten }); return u.href }
 $('#cai-xong').onclick = () => location.reload()
-$('#chep-dc').onclick = async () => { try { await navigator.clipboard.writeText('chrome://extensions'); bao('Đã chép, mở thẻ mới rồi dán vào ô địa chỉ') } catch { } }
+$('#cai').addEventListener('close', () => { if (!tienIch()) { doi = ''; nhoDoi('') } })
+$('#cai-gui').onclick = () => { const f = nay(); f ? gui(f) : navigator.share?.({ title: 'Rạp', url: linkRap() }).catch(() => { }) }
+$('#cai-chep').onclick = async e => { try { await navigator.clipboard.writeText(linkRap()); e.target.textContent = 'Đã chép' } catch { } }
+$('#chep-dc').textContent = TRANG_CAI; $('#chep-dc').setAttribute('aria-label', 'Chép địa chỉ ' + TRANG_CAI)
+$('#chep-dc').onclick = async e => { try { await navigator.clipboard.writeText(TRANG_CAI); e.target.classList.add('da-chep'); setTimeout(() => e.target.classList.remove('da-chep'), 2500) } catch { } }
+new MutationObserver(coTienIch).observe(document.documentElement, { attributeFilter: ['data-tien-ich'] })
 
 /* ---------- chạy ---------- */
 let rongCu = 0
@@ -294,5 +319,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); moiCai = e; v
 addEventListener('appinstalled', () => { moiCai = null; veChan() })
 if (tienIch()) oLink.placeholder = 'Dán link phim hoặc link trang phim'
 ve(); veChan(); nhanLink(); hoiVe()
+try { doi = sessionStorage.getItem('rapDoi') || '' } catch { }
+if (doi && tienIch()) coTienIch(); else if (doi) { moCai(); $('#cai-chua').hidden = false }          // bấm "Đã cài xong" mà chưa thấy tiện ích
 document.fonts.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(bat)))
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => { })

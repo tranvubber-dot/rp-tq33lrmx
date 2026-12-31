@@ -45,5 +45,5 @@ for c in (16, 48, 128): subprocess.run(["sips", "-z", str(c), str(c), str(G / "i
 z = G / "rap-tien-ich.zip"
 with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as o:
     for f in sorted(T.iterdir()):
-        if f.name[0] != ".": o.write(f, "rap-tien-ich/" + f.name)
+        if f.name[0] != ".": o.write(f, f.name)          # để ngay ở gốc: thả thẳng tệp này vào trang tiện ích là cài được, khỏi giải nén
 print("xong", {f.name: f.stat().st_size for f in sorted(T.iterdir())}, "tệp tải", z.stat().st_size)
