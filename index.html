@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rạp</title>
-<meta name="description" content="Dán link phim, Rạp nhớ tập đang xem và mở sẵn tập kế.">
+<meta name="description" content="Dán link phim là coi, Rạp nhớ tập đang xem và tự qua tập kế.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#07080b">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' blob: https:; connect-src 'self' https://www.youtube.com https://vimeo.com; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com https://geo.dailymotion.com https://drive.google.com; base-uri 'none'; form-action 'self'">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Rạp">
-<meta property="og:description" content="Dán link phim, Rạp nhớ tập đang xem và mở sẵn tập kế.">
+<meta property="og:description" content="Dán link phim là coi, Rạp nhớ tập đang xem và tự qua tập kế.">
 <meta property="og:url" content="https://tranvubber-dot.github.io/rp-tq33lrmx/">
 <meta property="og:image" content="https://tranvubber-dot.github.io/rp-tq33lrmx/xem-truoc.jpg">
 <meta property="og:image:width" content="1200">
@@ -52,6 +52,10 @@
     <h2 id="ke-ten">Kệ phim</h2>
     <div id="ke-phim" class="ke-phim"></div>
   </section>
+  <section id="trang" class="ke" aria-labelledby="trang-ten" hidden>
+    <h2 id="trang-ten">Trang phim đã mở</h2>
+    <div id="ds-trang" class="ds-trang"></div>
+  </section>
   <footer id="chan" class="chan"></footer>
 </main>
 
@@ -78,6 +82,20 @@
     <div id="nhan-bia" class="bia"></div>
     <p id="nhan-chu"></p>
     <div class="hang-nut"><button type="submit" value="" class="nut">Bỏ qua</button><button type="submit" value="them" class="nut chinh" autofocus>Thêm vào kệ</button></div>
+  </form>
+</dialog>
+
+<dialog id="cai" class="hop" aria-labelledby="cai-ten">
+  <form method="dialog">
+    <h2 id="cai-ten">Cài tiện ích Rạp</h2>
+    <p>Cài một lần trên máy tính này. Từ đó dán link nào cũng chiếu ngay trong Rạp.</p>
+    <ol>
+      <li><a class="nut chinh" href="rap-tien-ich.zip" download>Tải tiện ích</a> rồi bấm đúp tệp vừa tải để giải nén</li>
+      <li>Mở thẻ mới, dán <button type="button" id="chep-dc" class="ma" aria-label="Chép địa chỉ chrome://extensions">chrome://extensions</button> vào ô địa chỉ, bật Chế độ dành cho nhà phát triển</li>
+      <li>Bấm Tải tiện ích đã giải nén, chọn thư mục rap-tien-ich</li>
+    </ol>
+    <p class="nho">Dùng với Chrome, Brave, Edge trên máy tính. Trình duyệt sẽ nói tiện ích đọc được mọi trang, vì phim có thể nằm ở trang bất kỳ. Nó chỉ chạy trong thẻ mở từ Rạp hoặc khi bạn bấm nút Rạp, và không gửi gì đi đâu.</p>
+    <div class="hang-nut"><button type="submit" class="nut">Để sau</button><button type="button" id="cai-xong" class="nut chinh">Đã cài xong</button></div>
   </form>
 </dialog>
 

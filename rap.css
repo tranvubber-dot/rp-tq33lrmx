@@ -122,6 +122,14 @@ main { position: relative; max-width: 720px; margin: 0 auto; padding: calc(env(s
 .hop input { width: 100%; height: 50px; padding: 0 15px; border: 0; border-radius: 13px; background: #0a0c10; box-shadow: inset 0 0 0 1px var(--vien); font-size: 17px }
 .hop input::placeholder { color: #7f8896; opacity: 1 }
 .hop .bia { margin-top: 16px }
+.hop ol { display: grid; gap: 15px; margin: 18px 0 0; padding-left: 1.25em; color: #e6eaf0 }
+.hop li::marker { font-weight: 700 }
+.hop ol .nut { min-height: 40px; margin-right: 6px; padding: 0 16px }
+.ma { padding: 3px 9px; border-radius: 8px; background: #0a0c10; box-shadow: inset 0 0 0 1px var(--vien); color: #fff }
+.hop .nho { font-size: 14px; color: var(--phu) }
+.ds-trang { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 13px }
+.ds-trang .nut { min-height: 46px }
+.bia img { object-position: 50% 18% }
 .hop p { margin-top: 13px; color: #c3cad5 }
 .hang-nut { display: flex; gap: 10px; margin-top: 24px }
 .hang-nut .nut { flex: 1; padding: 0 12px }
@@ -134,8 +142,8 @@ main { position: relative; max-width: 720px; margin: 0 auto; padding: calc(env(s
 
 /* máy tính: phòng chiếu bên trái, kệ phim bên phải */
 @media (min-width: 1000px) {
-  main { max-width: 1380px; display: grid; grid-template-columns: minmax(0, 1fr) 364px; grid-template-rows: auto 1fr; gap: 0 48px; padding: 30px 40px 56px }
-  .phong { grid-row: 1 / 3; padding: 0 }
+  main { max-width: 1380px; display: grid; grid-template-columns: minmax(0, 1fr) 364px; grid-template-rows: auto auto auto 1fr; gap: 0 48px; padding: 30px 40px 56px }
+  .phong { grid-row: 1 / 5; padding: 0 }
   .tran { top: -30px; height: 760px }
   .man { width: min(100%, calc(42svh * 16 / 9)); min-width: 520px }
   .ghe-ngoi { margin-top: 38px }
@@ -146,8 +154,9 @@ main { position: relative; max-width: 720px; margin: 0 auto; padding: calc(env(s
   .dong p { flex: 0 1 auto; margin-right: 10px }
   .lon { grid-column: 2; grid-row: 1 / 3 }
   .lon .nut { padding: 0 26px }
-  .ke { padding: 82px 0 0 }
-  .chan { grid-column: 2; padding: 34px 0 0 }
+  .ke, .chan { grid-column: 2; padding: 82px 0 0 }
+  .ke:not([hidden]) ~ .ke { padding-top: 38px }
+  .ke:not([hidden]) ~ .chan { padding-top: 34px }
   .dan { top: 28px; bottom: auto; left: auto; right: max(40px, calc(50vw - 650px)); width: 364px; transform: none }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important } }

@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Rạp",
+  "version": "1.0",
+  "description": "Mở trang phim là chỉ còn phim: không quảng cáo, tự qua tập, nhớ chỗ coi dở.",
+  "minimum_chrome_version": "116",
+  "permissions": ["webNavigation", "scripting", "storage"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "nen.js" },
+  "action": { "default_title": "Coi trang này trong Rạp" },
+  "icons": { "16": "16.png", "48": "48.png", "128": "128.png" },
+  "content_scripts": [{ "matches": ["https://tranvubber-dot.github.io/rp-tq33lrmx/*"], "js": ["cau.js"], "run_at": "document_start" }]
+}
