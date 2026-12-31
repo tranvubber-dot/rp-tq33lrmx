@@ -307,4 +307,5 @@ addEventListener('appinstalled', () => { moiCai = null; veChan() })
 doiNut(); ve(); veChan(); nhanLink(); hoiVe()
 try { doi = sessionStorage.getItem('rapDoi') || '' } catch { }
 if (doi && tienIch()) coTienIch(); else if (doi) { moCai(); $('#cai-chua').hidden = false }          // bấm "Đã cài xong" mà chưa thấy tiện ích
+document.documentElement.dataset.ban = BAN          // canh.js nhìn chỗ này để biết đã đủ bộ
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => { })
