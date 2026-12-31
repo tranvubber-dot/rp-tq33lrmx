@@ -12,16 +12,6 @@ va("if (window.__rap) return; window.__rap = 1;", "if (window.__rap || window ==
 va("const goc = window === window.top, t0", "const goc = window.parent === window.top, t0")
 va("gui = o => { try { webkit.messageHandlers.rap.postMessage(o) } catch (_) {} };", "gui = o => { if (o.k === 'bam') return bam(); try { window.top.postMessage({ __rapTin: o }, '*') } catch (_) {} };")
 va("v.play().catch(e => { loiPhat = e && e.name || '?' });", "v.play().catch(e => { loiPhat = e && e.name || '?'; if (loiPhat === 'NotAllowedError') gui({ k: 'xin' }) });")
-va("if (!hang) { if (Date.now() - t0 < 4000) xepBan(); return }", "if (!hang) { if (Date.now() - t0 < 4000) xepBan(); if (!hang && hongBan) xepMay(); return }")
-va("      const canhBan = () => {", """      // hàng chỉ có một loại bản: máy này mất phim thì bấm máy kế
-      const xepMay = () => {
-        for (const x of document.querySelectorAll('button,span,a,li,div')) {
-          if (x.childElementCount > 2 || !x.parentElement || chuNut(x).length > 30 || !loaiBan(chuNut(x))) continue;
-          const ds = [...x.parentElement.children].filter(y => chuNut(y).length < 31 && loaiBan(chuNut(y)) && !y.matches('a[href*="/"]') && !y.querySelector('a[href*="/"]'));
-          if (ds.length > 1 && ds.includes(x)) { const n = ds.find(sangNut) || ds[0]; hang = ds; thuBan = [n, ...ds.filter(y => y !== n)]; lucBan = Date.now(); return }
-        }
-      };
-      const canhBan = () => {""")
 va("      let cu = '';\n", """      // ---- nối với phòng chiếu của tiện ích
       document.addEventListener('play', e => { if ((window.__rapCho || window.__rapIm) && e.target.tagName === 'VIDEO') e.target.muted = true }, true);
       document.addEventListener('keydown', e => { if (e.target.closest && e.target.closest('input,textarea,select')) return; gui({ k: 'phim', phim: e.key }); if (/^( |Arrow.+|[kfnp])$/.test(e.key)) { e.preventDefault(); e.stopImmediatePropagation() } }, true);
