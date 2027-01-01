@@ -123,7 +123,18 @@
       vLau += performance.now() - t; vSo++; if (lon - nho < 14) return {toi: 1};          // màn đen, màn trắng: không nói lên được gì
       for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const s = g[y * 9 + x] > g[y * 9 + x + 1] + 1.5 ? 1 : 0; if (y < 4) a = a * 2 + s; else b = b * 2 + s }
       return {h: a, l: b};
-    } catch (_) { vHong++; return null }
+    } catch (_) { if (++vHong === 2) hoiDoc(); return null }
+  };
+  // phim phát thẳng bằng máy của iPhone thì trình duyệt giấu hình, trừ khi xin phép trước lúc mở và máy chủ của phim cho. Hỏi thử một lần: danh sách khúc phim với một khúc đều cho thì từ phim sau app xin trước
+  const hoiDoc = async () => {
+    if (!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.rap)) return; let u = v.currentSrc || ''; gui({k: 'mu', v: u.slice(0, 4) + (v.hasAttribute('crossorigin') ? ' xin' : '')}); if (!/^https?:/.test(u) || v.hasAttribute('crossorigin')) return;
+    const nha = new URL(u).host; try {
+      for (let i = 0; i < 4; i++) {
+        const a = new AbortController(), r = await fetch(u, {credentials: 'omit', signal: a.signal}); if (!r.ok) return a.abort();
+        if (!/mpegurl/i.test(r.headers.get('content-type') || '') && !/\.m3u8(\?|$)/i.test(u)) { a.abort(); return gui({k: 'doc', v: location.host + '>' + nha}) }
+        const d = (await r.text()).split('\n').map(x => x.trim()).filter(x => x && x[0] !== '#'); if (!d.length) return; u = new URL(d[0], r.url).href;
+      }
+    } catch (_) {}
   };
   // WeTV hết tập là tự mở tập kế ngay trong khung của họ, app không hay nên vẫn ghi tên tập cũ. Chặn tiếng báo hết lại, để app tự qua tập
   // Chỉ nghe YouTube cũng vậy: hết video là app chọn video sau, đừng để YouTube tự nhảy
@@ -153,8 +164,9 @@
     document.querySelectorAll('iframe').forEach(f => { if (f.contentWindow) f.contentWindow.postMessage({ __rapLenh: m }, '*') });
   });
   gui({ k: 'chao' });
-  let cu = '', daSan = false;
+  let cu = '', daSan = false, docHong = '';
   const nhip = () => { if (!window.__rapMo) return;
+    const x0 = document.documentElement.dataset.rapDoc; if (x0 && x0 !== docHong) { docHong = x0; gui({k: 'dochong', v: x0}) }
     if (goc && !chay && !tay && xacMinh()) { tay = true; gui({k: 'tay', v: 'xacminh'}); return }
     if (window.__rapQc) {
       const q = [...document.querySelectorAll('video')].filter(laQc), x = q.find(x => !x.paused && !x.ended && x.readyState > 1);

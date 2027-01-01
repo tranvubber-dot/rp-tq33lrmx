@@ -37,7 +37,7 @@ for a, b in (
     ("const css = document.createElement('style');", "const css = document.createElement('style'); window.__rapCss = css;"),
     ("const nhip = () => {", "const nhip = () => { if (!window.__rapMo) return;"),
     ("if (goc && BAN) xepBan();", "if (goc && BAN && window.__rapMo) xepBan();"),
-    ("  let cu = '', daSan = false;", """  // ---- nối với phòng chiếu của tiện ích. Phòng chưa cho phép thì nằm im: khung chỉ để đọc trang không bao giờ tự phát
+    ("  let cu = '', daSan = false, docHong = '';", """  // ---- nối với phòng chiếu của tiện ích. Phòng chưa cho phép thì nằm im: khung chỉ để đọc trang không bao giờ tự phát
   document.addEventListener('DOMContentLoaded', () => { if (window.__rapMo && goc && BAN && !hang) xepBan(); nhip() });
   document.addEventListener('play', e => { if ((!window.__rapMo || window.__rapCho || window.__rapIm) && /^(VIDEO|AUDIO)$/.test(e.target.tagName)) { e.target.muted = true; if (!window.__rapMo) e.target.pause() } }, true);
   document.addEventListener('keydown', e => { if (!window.__rapMo || e.target.closest && e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return; gui({ k: 'phim', phim: e.key }); if (/^( |Arrow.+|[kfnmp])$/.test(e.key)) { e.preventDefault(); e.stopImmediatePropagation() } }, true);
@@ -56,7 +56,7 @@ for a, b in (
     document.querySelectorAll('iframe').forEach(f => { if (f.contentWindow) f.contentWindow.postMessage({ __rapLenh: m }, '*') });
   });
   gui({ k: 'chao' });
-  let cu = '', daSan = false;"""),
+  let cu = '', daSan = false, docHong = '';"""),
 ): k = thay(k, a, b)
 n = k.count("loiPhat = e && e.name || '?'")
 if n != 2: raise SystemExit(f"Chỗ bắt lỗi phát trong mã app đã đổi ({n} lần)")

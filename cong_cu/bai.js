@@ -91,10 +91,13 @@ export class NhinBai {
   }
   /** vừa qua tới gần cuối đoạn: hình ở đây có đúng là cuối đoạn không */
   soi(t, o) {
-    const k = this.kiem, b = this.bai[k.i], v = b.v, moc = Math.round(k.g * O); if (t < k.g - 1.6) return null; k.dau ??= t; if (this.nay.c[o] === 1 && k.so.at(-1) !== o) k.so.push(o); let hay = 0, le = 0; const so = k.so.length
-    for (let d = -7 * O; d <= 7 * O; d++) { let g = 0; for (const x of k.so) g += this.nay.khop(x, v, k.mong + d + x - moc); if (g > hay || g === hay && Math.abs(d) < Math.abs(le)) { hay = g; le = d } }
+    const k = this.kiem, b = this.bai[k.i], v = b.v, moc = Math.round(k.g * O); if (t < k.g - 1.6) return null; k.dau ??= t; if (this.nay.c[o] === 1 && k.so.at(-1) !== o) k.so.push(o); let hay = 0, le = 0; const trong = k.so.filter(x => k.mong + x - moc < v.n), so = trong.length          // hình sau khi đoạn đã hết thì không nói lên được gì
+    for (let d = -7 * O; d <= 7 * O; d++) { let g = 0; for (const x of trong) g += this.nay.khop(x, v, k.mong + d + x - moc); if (g > hay || g === hay && Math.abs(d) < Math.abs(le)) { hay = g; le = d } }
     if (so > 4 && hay >= .65 * so) { this.kiem = null; b.truot = 0; const con = (v.n - k.mong - le - o + moc) / O; this.thoi = true; return { viec: 'xong', toi: t + Math.max(0, con - .5), con } }
-    if (so > 6 && hay < .2 * so || t > k.dau + 4.2) { this.kiem = null; if (so < 5) return { viec: 'xong', toi: t, con: 0 }; if (++b.truot > 2) this.bai.splice(k.i, 1); this.qua = new Set(this.bai.keys()); return { viec: 've', toi: k.tu } }          // nhầm ba lần thì bỏ, nhìn lại từ đầu
+    if (so > 6 && hay < .2 * so || t > k.dau + 4.2) {
+      this.kiem = null; if (so < 3 || hay >= .45 * so) { this.thoi = true; return { viec: 'xong', toi: t, con: 0 } }          // máy bận nên nhìn được có mấy hình: không có gì chống lại thì tin chỗ đã nhận ra lúc đầu
+      if (++b.truot > 2) this.bai.splice(k.i, 1); this.qua = new Set(this.bai.keys()); return { viec: 've', toi: k.tu }          // nhầm ba lần thì bỏ, nhìn lại từ đầu
+    }
     return null
   }
 }

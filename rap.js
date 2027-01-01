@@ -3,7 +3,7 @@ import { doc, linkTap, tenMien, tenTuChu } from './link.js'
 import { denTuHinh, denTuTen, SAN, RONG, CAO } from './mau.js'
 import { tao, nut, nutTron, hinh, bia, the, nghieng, luoi, sanKhau, phongGhe, trangPhim, tamTap, mayChieu, manCho, bangChon, mieng, timTen, logo, conLai, soViet, moDai, trongDai, themDai, deSo } from './chung.js'
 
-const BAN = '3.1', TIEN_ICH = '2.1'          // TIEN_ICH: số bản tiện ích đang để tải, khớp tien-ich/manifest.json
+const BAN = '3.2', TIEN_ICH = '2.2'          // TIEN_ICH: số bản tiện ích đang để tải, khớp tien-ich/manifest.json
 const $ = s => document.querySelector(s), oLink = $('#o-link'), than = document.body
 
 /* ---------- tiện ích trình duyệt ----------

@@ -1,5 +1,5 @@
 // Mở được cả khi mất mạng. Có mạng thì luôn lấy bản mới trước.
-const KHO = 'rap-6', TEP = ['./', 'canh.js', 'chung.css', 'rap.css', 'rap.js', 'chung.js', 'mau.js', 'link.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'chu/hep-900.woff2']
+const KHO = 'rap-7', TEP = ['./', 'canh.js', 'chung.css', 'rap.css', 'rap.js', 'chung.js', 'mau.js', 'link.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'chu/hep-900.woff2']
 self.addEventListener('install', e => e.waitUntil(caches.open(KHO).then(k => k.addAll(TEP.map(t => new Request(t, { cache: 'no-cache' })))).then(() => self.skipWaiting())))
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ds => Promise.all(ds.filter(k => k.startsWith('rap-') && k !== KHO).map(k => caches.delete(k)))).then(() => self.clients.claim())))
 self.addEventListener('fetch', e => {
